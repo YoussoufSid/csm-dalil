@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثاني عشر (الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,18 +21,31 @@ service cloud.firestore {
       return ok() && me().role in ['regadmin','contributor']
         && me().get('region','') != '' && me().region == r;
     }
+    // نطاق السجل: إقليم المستخدم، وإن كان مخصّصاً لمديرية (commune) فمديرية السجل نفسها أيضاً
+    function inCommune(rec) {
+      return me().get('commune','') == '' || me().get('commune','') == rec.get('commune','');
+    }
+    function regZone(rec) {
+      return ok() && me().role == 'regadmin' && me().get('region','') != ''
+        && me().region == rec.get('region','') && inCommune(rec);
+    }
+    function conZone(rec) {
+      return ok() && me().role in ['regadmin','contributor'] && me().get('region','') != ''
+        && me().region == rec.get('region','') && inCommune(rec);
+    }
     function isCat(c) { return c in ['mosques','schools','centers','duat','assoc','media']; }
 
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn() && request.auth.uid == uid && request.resource.data.role == 'pending'
         && request.resource.data.get('email','') == request.auth.token.get('email','')
-        && !('region' in request.resource.data) && !('adminCommittee' in request.resource.data);
+        && !('region' in request.resource.data) && !('commune' in request.resource.data) && !('adminCommittee' in request.resource.data);
       // الصلاحية المطلقة للمالك: هو وحده يمنح صفة «مشرف عام» أو ينزعها، ولا يملك أحد تعديل حساب مشرف عام غيره
       allow update: if isOwner()
         || (isAdmin() && resource.data.role != 'admin' && request.resource.data.role != 'admin')
         || (request.auth.uid == uid && request.resource.data.role == resource.data.role
             && request.resource.data.get('region','') == resource.data.get('region','')
+            && request.resource.data.get('commune','') == resource.data.get('commune','')
             && request.resource.data.get('adminCommittee',false) == resource.data.get('adminCommittee',false)
             && request.resource.data.get('suspended',false) == resource.data.get('suspended',false));
       allow delete: if isOwner() || (isAdmin() && resource.data.role != 'admin');
@@ -85,7 +98,7 @@ service cloud.firestore {
     function photoRec(id) { return /databases/$(database)/documents/$(photoCat(id))/$(photoRef(id)); }
     function photoZoneOk(id) {
       return isCat(photoCat(id)) && exists(photoRec(id))
-        && (isRegAdmin(get(photoRec(id)).data.region) || myZone(get(photoRec(id)).data.region));
+        && conZone(get(photoRec(id)).data);
     }
     match /photos/{id} {
       allow read: if true;
@@ -126,17 +139,16 @@ service cloud.firestore {
         && request.resource.data.keys().size() <= 80
         && request.resource.data.status == 'pending'
         && (isAdmin() || (request.resource.data.get('createdBy','') == request.auth.uid
-            && myZone(request.resource.data.get('region',''))));
+            && conZone(request.resource.data)));
       // مشرف الإقليم لا ينقل سجلاً إلى إقليم آخر: إقليم السجل ثابت عند تعديله
       allow update: if isCat(cat) && isContrib()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.keys().size() <= 80
         && (isAdmin()
-            || (isRegAdmin(resource.data.region)
-                && request.resource.data.get('region','') == resource.data.get('region',''))
-            || (myZone(resource.data.region) && myZone(request.resource.data.region)
+            || (regZone(resource.data) && regZone(request.resource.data))
+            || (conZone(resource.data) && conZone(request.resource.data)
                 && request.resource.data.status == 'pending' && !('verifiedBy' in request.resource.data)));
-      allow delete: if isCat(cat) && (isAdmin() || isRegAdmin(resource.data.region));
+      allow delete: if isCat(cat) && (isAdmin() || regZone(resource.data));
     }
   }
 }

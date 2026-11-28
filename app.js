@@ -216,7 +216,9 @@ let pendingWrites=0;
 const isAdmin=()=>me&&me.role==="admin";
 const canWrite=()=>me&&(me.role==="admin"||me.role==="contributor"||me.role==="regadmin");
 const isRegAdmin=()=>me&&me.role==="regadmin";
-const canVerify=x=>isAdmin()||(isRegAdmin()&&x&&x.region===me.region);
+// نطاق المشرف/المندوب: إقليمه، وإن خُصّص لمديرية في باماكو (commune) فمديريتها وحدها
+const zoneOk=x=>!!x&&!!me&&!!me.region&&x.region===me.region&&(!me.commune||x.commune===me.commune);
+const canVerify=x=>isAdmin()||(isRegAdmin()&&zoneOk(x));
 const canRead=()=>me&&me.role!=="pending"&&!me.suspended;
 // مكاتب التجمع: للمشرف العام كلها، ولمشرف الإقليم والمندوب مكاتب منطقته فقط، ولا يراها غيرهم
 // أعضاء اللجنة الإدارية يرون جميع المكاتب (اطلاعاً)
@@ -227,7 +229,7 @@ const canOffices=()=>!!me&&(offAll()||offZone());
 const canAddOffice=()=>isAdmin()||offZone();
 const canEditOffice=x=>isAdmin()||(offZone()&&x&&x.region===me.region);
 // المندوب (مساهم) يعدّل سجلات إقليمه فقط ولو أدخلها غيره؛ المشرفون يعدّلون حسب صلاحيتهم
-const canEditRec=x=>canWrite()&&(me.role!=="contributor"||(!!x&&!!me.region&&x.region===me.region));
+const canEditRec=x=>canWrite()&&((me.role!=="contributor"&&!(me.role==="regadmin"&&me.commune))||zoneOk(x));
 const canWriteC=c=>c==="offices"?canAddOffice():canWrite();
 function syncOrder(){ORDER.splice(0,ORDER.length,...ALLC.filter(c=>c!=="offices"||canOffices()));if(!canOffices())data.offices=[]}
 
@@ -460,7 +462,7 @@ async function FirebaseStore(){
         me.owner=!!owner;
         if(owner){if(me.role!=="admin")F.setDoc(ref,{role:"admin"},{merge:true}).catch(()=>{});me.role="admin"}
         // متابعة تغيّر الدور (حين يوافق المشرف)
-        unsubs.push(F.onSnapshot(ref,s=>{if(!s.exists())return;const d=s.data(),r=owner?"admin":d.role;if(r!==me.role||(d.region||"")!==(me.region||"")||!!d.adminCommittee!==!!me.adminCommittee||!!d.suspended!==!!me.suspended){me={...me,...d,role:r};listen();render()}else if((d.adminReq||"")!==(me.adminReq||"")){me={...me,adminReq:d.adminReq||""};render()}}));
+        unsubs.push(F.onSnapshot(ref,s=>{if(!s.exists())return;const d=s.data(),r=owner?"admin":d.role;if(r!==me.role||(d.region||"")!==(me.region||"")||(d.commune||"")!==(me.commune||"")||!!d.adminCommittee!==!!me.adminCommittee||!!d.suspended!==!!me.suspended){me={...me,...d,role:r};listen();render()}else if((d.adminReq||"")!==(me.adminReq||"")){me={...me,adminReq:d.adminReq||""};render()}}));
         listen(); render();
       });
     },
@@ -851,7 +853,7 @@ function renderUsers(){
      ${me.owner?`<button class="bp sm" onclick="APP.reqOk('${esc(u.uid)}')">${t("reqOk")}</button><button class="bs sm" onclick="APP.reqNo('${esc(u.uid)}')">${t("reqNo")}</button>`:`<span class="count">🔒 ${t("ownerOnly")}</span>`}</div>`).join("")}`:""}</div>
   <div class="sec"><h2>${t("users")} (${fmt(users.length)})</h2>${rows.length?`<div class="tw"><table><tr><th>${t("name")}</th><th>${t("email")}</th><th>${t("state")}</th><th>${t("role")}</th></tr>
   ${rows.map(u=>`<tr><td>${esc(u.name)}${u.suspended?` <span class="tag" style="background:#fde8e8;color:#b42318">⏸️ ${L(["معلّق","Suspendu"])}</span>`:""}${u.reqRegion&&!u.region?`<div class="count">🗺️ ${L(["يطلب العمل في:","Demande :"])} ${esc(tv(u.reqRegion))}</div>`:""}</td><td dir="ltr">${esc(u.email)}</td><td><span class="ubadge ${esc(u.role)}">${L(ROLES[u.role])||esc(u.role)}</span></td>
-  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(l)}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
+  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(l)}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${(u.role==="regadmin"||u.role==="contributor")&&u.region===BAMAKO?`<select style="margin-top:4px" title="${esc(L(["تخصيصه لمديرية واحدة من مديريات باماكو","Limiter à une direction de Bamako"]))}" onchange="APP.ucommune('${esc(u.uid)}',this.value)"><option value="">${L(["كل مديريات باماكو","Toutes les directions"])}</option>${DIRECTORATES.map(d=>`<option value="${esc(d)}" ${u.commune===d?"selected":""}>${esc(tv(d))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
 }
 const MAX_DEP=6,OWNER="sidibey487@gmail.com";
 // النواب المعيَّنون مباشرة (حدّهم 6)، أما أعضاء اللجنة الإدارية المأذون لهم فلا يُحسبون
@@ -972,6 +974,8 @@ APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id
   const vals={...(last||{}),...x};if(isAdmin()&&id)vals.phone=phones[pkey(c,id)]||"";
   // غير المشرف العام: الإقليم الجديد مثبّت على إقليمه (ولا يُستعمل آخر موقع من إقليم آخر)
   if(!id&&c!=="offices"&&c!=="duat"&&!isAdmin()&&me.region&&vals.region!==me.region){vals.region=me.region;vals.commune="";vals.quarter="";vals.city=""}
+  // مشرف/مندوب مخصّص لمديرية: المديرية مثبّتة في كل سجل جديد
+  if(!id&&c!=="offices"&&!isAdmin()&&me.commune&&me.region===BAMAKO){vals.region=BAMAKO;vals.commune=me.commune}
   const ctx={editing:!!id,region:vals.region};
   const fs=fieldsOf(c);
   const sect=k=>k==="region"&&c!=="duat"?`<h4>📍 ${t("secLoc")}</h4>`:k===CATS[c].fields[1].k?`<h4>📝 ${t("secData")}</h4>`:k==="phone"?`<h4>☎️ ${t("secContact")}</h4>`:"";
@@ -1030,6 +1034,7 @@ APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id
     if(id&&canVerify(x)){o.status=x.status||"pending";if(x.verifiedBy){o.verifiedBy=x.verifiedBy;o.verifiedByName=x.verifiedByName||"";o.verifiedAt=x.verifiedAt}}
     else o.status="pending";
     if(photoData||x.hasPhoto)o.hasPhoto=true;
+    if(me.commune&&me.region===BAMAKO&&!isAdmin()&&c!=="offices"){o.region=BAMAKO;o.commune=me.commune}
     const nid=id||newId();
     try{
       await store.save(c,nid,o);if(phone||(isAdmin()&&id))await store.savePhone(c,nid,phone);
@@ -1219,7 +1224,8 @@ APP.usus=async(uid,on)=>{const u=users.find(z=>z.uid===uid);if(!u||uid===me.uid|
 APP.udel=async uid=>{const u=users.find(z=>z.uid===uid);if(!u||uid===me.uid||isOwnerU(u)||(u.role==="admin"&&!me.owner))return;
   if(!await ask(L(["حذف حساب «{n}» نهائياً من القائمة؟ تبقى السجلات التي أدخلها كما هي. وإن أراد العودة فعليه تسجيل الدخول من جديد ليُطلب منه الانتظار. (للمنع من العودة استعمل «تعليق».)","Supprimer définitivement « {n} » de la liste ? Ses fiches restent. S'il se reconnecte, il redevient « en attente ». (Pour l'empêcher, utilisez « Suspendre ».)"]).replace("{n}",u.name||u.email)))return;
   try{await store.delUser(uid);logAct("delete","users",uid,u.name||"",null);toast(L(["تم حذف الحساب","Compte supprimé"]))}catch(e){toast(errMsg(e))}};
-APP.uregion=async(uid,r)=>{await store.setUser(uid,{region:r});toast(t("regionSet"))};
+APP.uregion=async(uid,r)=>{await store.setUser(uid,{region:r,commune:""});toast(t("regionSet"))};
+APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["كل مديريات باماكو","Toutes les directions"]))};
 
 /* ---------- الخريطة ---------- */
 let mapObj=null,mapCat="",mapLayer=null;
@@ -2461,6 +2467,7 @@ APP.qkSave=async()=>{
   if(place){if(region===BAMAKO){o.quarter=place;}else o.city=place}
   if(qkGpsV)o.gps=qkGpsV;if(qkPhoto)o.hasPhoto=true;
   if(c==="duat")o.gender=o.gender||"";
+  if(me.commune&&me.region===BAMAKO&&!isAdmin()){o.region=BAMAKO;o.commune=me.commune}
   const id=newId();ls.set("csm-quick-cat",c);ls.set("csm-lastloc",{region,quarter:place});
   try{await store.save(c,id,o);if(ph)await store.savePhone(c,id,ph);if(qkPhoto)await store.savePhoto(pkey(c,id),qkPhoto);
     logAct("add",c,id,name,null);ls.set("csm-lastloc",{region,quarter:place});qkN++;qkGpsV="";qkPhoto=null;
@@ -2553,7 +2560,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="74";
+const APP_VERSION="75";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
