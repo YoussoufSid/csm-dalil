@@ -227,7 +227,7 @@ const offAll=()=>isAdmin()||isAdmCom();
 const offZone=()=>!!me&&me.role==="regadmin"&&!!me.region; // المكاتب لمشرف الإقليم فقط، ومحجوبة عن المندوب
 const canOffices=()=>!!me&&(offAll()||offZone());
 const canAddOffice=()=>isAdmin()||offZone();
-const canEditOffice=x=>isAdmin()||(offZone()&&x&&x.region===me.region);
+const canEditOffice=x=>isAdmin()||(offZone()&&zoneOk(x));
 // المندوب (مساهم) يعدّل سجلات إقليمه فقط ولو أدخلها غيره؛ المشرفون يعدّلون حسب صلاحيتهم
 const canEditRec=x=>canWrite()&&((me.role!=="contributor"&&!(me.role==="regadmin"&&me.commune))||zoneOk(x));
 const canWriteC=c=>c==="offices"?canAddOffice():canWrite();
@@ -429,7 +429,7 @@ async function FirebaseStore(){
     stopAll();
     syncOrder();
     if(!canRead()){ORDER.forEach(c=>{data[c]=[];raw[c]=[]});return}
-    const qOf=c=>c==="offices"?(offAll()?F.collection(fs,c):F.query(F.collection(fs,c),F.where("region","==",me.region))):me.role==="guest"?F.query(F.collection(fs,c),F.where("status","==","verified")):F.collection(fs,c);
+    const qOf=c=>c==="offices"?(offAll()?F.collection(fs,c):F.query(F.collection(fs,c),F.where("region","==",me.region),...(me.commune?[F.where("commune","==",me.commune)]:[]))):me.role==="guest"?F.query(F.collection(fs,c),F.where("status","==","verified")):F.collection(fs,c);
     // المشرف والمندوب يرون جميع المؤسسات في كل الأقاليم (سهولة الوصول)؛ المكاتب وحدها تُقيَّد بالإقليم (qOf أعلاه)
     ORDER.forEach(c=>unsubs.push(F.onSnapshot(qOf(c),{includeMetadataChanges:false},
       s=>{raw[c]=s.docs.map(d=>({...d.data(),id:d.id}));data[c]=raw[c].filter(x=>keepRec(x,c));render()},
@@ -437,7 +437,7 @@ async function FirebaseStore(){
     unsubs.push(F.onSnapshot(F.query(F.collection(fs,"news"),F.orderBy("at","desc"),F.limit(50)),s=>{news=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
     unsubs.push(F.onSnapshot(F.collection(fs,"config"),s=>{s.docs.forEach(d=>{CONFIG[d.id]=d.data()});applyScope();render()},()=>{}));
     if(canIssue())unsubs.push(F.onSnapshot(F.collection(fs,"cards"),s=>{cards=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="cards"||view.startsWith("cardv/"))render()},()=>{}));
-    if(isAdmin()||isRegAdmin())unsubs.push(F.onSnapshot(isAdmin()?F.collection(fs,"reports"):F.query(F.collection(fs,"reports"),F.where("region","==",me.region)),s=>{reports=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
+    if(isAdmin()||isRegAdmin())unsubs.push(F.onSnapshot(isAdmin()?F.collection(fs,"reports"):F.query(F.collection(fs,"reports"),F.where("region","==",me.region),...(me.commune?[F.where("commune","==",me.commune)]:[])),s=>{reports=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
     if(isAdmin())unsubs.push(F.onSnapshot(F.query(F.collection(fs,"logs"),F.orderBy("at","desc"),F.limit(300)),s=>{logs=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="logs")render()},()=>{}));
     if(isAdmin()){
       unsubs.push(F.onSnapshot(F.collection(fs,"contacts"),s=>{phones={};s.docs.forEach(d=>{const v=d.data();if(v.phone)phones[d.id]=v.phone})},()=>{}));
@@ -975,7 +975,7 @@ APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id
   // غير المشرف العام: الإقليم الجديد مثبّت على إقليمه (ولا يُستعمل آخر موقع من إقليم آخر)
   if(!id&&c!=="offices"&&c!=="duat"&&!isAdmin()&&me.region&&vals.region!==me.region){vals.region=me.region;vals.commune="";vals.quarter="";vals.city=""}
   // مشرف/مندوب مخصّص لمديرية: المديرية مثبّتة في كل سجل جديد
-  if(!id&&c!=="offices"&&!isAdmin()&&me.commune&&me.region===BAMAKO){vals.region=BAMAKO;vals.commune=me.commune}
+  if(!id&&!isAdmin()&&me.commune&&me.region===BAMAKO){vals.region=BAMAKO;vals.commune=me.commune}
   const ctx={editing:!!id,region:vals.region};
   const fs=fieldsOf(c);
   const sect=k=>k==="region"&&c!=="duat"?`<h4>📍 ${t("secLoc")}</h4>`:k===CATS[c].fields[1].k?`<h4>📝 ${t("secData")}</h4>`:k==="phone"?`<h4>☎️ ${t("secContact")}</h4>`:"";
@@ -1034,7 +1034,7 @@ APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id
     if(id&&canVerify(x)){o.status=x.status||"pending";if(x.verifiedBy){o.verifiedBy=x.verifiedBy;o.verifiedByName=x.verifiedByName||"";o.verifiedAt=x.verifiedAt}}
     else o.status="pending";
     if(photoData||x.hasPhoto)o.hasPhoto=true;
-    if(me.commune&&me.region===BAMAKO&&!isAdmin()&&c!=="offices"){o.region=BAMAKO;o.commune=me.commune}
+    if(me.commune&&me.region===BAMAKO&&!isAdmin()){o.region=BAMAKO;o.commune=me.commune}
     const nid=id||newId();
     try{
       await store.save(c,nid,o);if(phone||(isAdmin()&&id))await store.savePhone(c,nid,phone);
@@ -2179,7 +2179,7 @@ APP.repOpen=(c,id)=>{const x=data[c].find(r=>r.id===id);if(!x)return;
   $("#repf").onsubmit=async e=>{e.preventDefault();
     const text=$("#rp_text").value.trim();if(text.length<5){$("#rp_err").textContent=t("repShort");return}
     if(Date.now()-ls.get("csm-lastrep",0)<60000){$("#rp_err").textContent=t("repWait");return}
-    const o={cat:c,ref:id,name:String(x.name).slice(0,120),region:x.region||"",type:$("#rp_type").value,text:text.slice(0,700),contact:$("#rp_ct").value.trim().slice(0,70),
+    const o={cat:c,ref:id,name:String(x.name).slice(0,120),region:x.region||"",commune:x.commune||"",type:$("#rp_type").value,text:text.slice(0,700),contact:$("#rp_ct").value.trim().slice(0,70),
       by:(me&&me.uid)||"",byName:String((me&&me.name)||"").slice(0,60),at:new Date().toISOString(),status:"new"};
     try{await store.suggest(o);ls.set("csm-lastrep",Date.now());dlg.close();toast(t("repOk"))}catch(er){$("#rp_err").textContent=errMsg(er)}};
   if(!dlg.open)dlg.showModal();
@@ -2560,7 +2560,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="75";
+const APP_VERSION="76";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],

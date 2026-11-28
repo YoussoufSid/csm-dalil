@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -67,12 +67,12 @@ service cloud.firestore {
     }
     // ملاحظات المستخدمين (إبلاغ/اقتراح): يكتبها أي زائر بقيود صارمة، ويقرؤها المشرف العام ومشرف الإقليم المختص فقط
     match /reports/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['cat','ref','name','region','type','text','contact','by','byName','at','status'])
+      allow create: if request.resource.data.keys().hasOnly(['cat','ref','name','region','commune','type','text','contact','by','byName','at','status'])
         && request.resource.data.status == 'new'
         && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 800
         && request.resource.data.get('contact','') is string && request.resource.data.get('contact','').size() <= 80
         && request.resource.data.get('name','') is string && request.resource.data.get('name','').size() <= 160;
-      allow read, update: if isAdmin() || isRegAdmin(resource.data.region);
+      allow read, update: if isAdmin() || regZone(resource.data);
       allow delete: if isAdmin();
     }
     // سجل التعديلات: يُكتب ولا يُعدَّل
@@ -114,14 +114,14 @@ service cloud.firestore {
     match /offices/{id} {
       // أعضاء اللجنة الإدارية يطّلعون على جميع المكاتب
       // المكاتب: المشرف العام ونوابه، ومشرف الإقليم لإقليمه فقط، وأعضاء اللجنة الإدارية اطلاعاً. المندوب محجوب عنها
-      allow read: if isAdmin() || isRegAdmin(resource.data.region)
+      allow read: if isAdmin() || regZone(resource.data)
         || (hasProfile() && me().role in ['viewer','contributor','regadmin'] && me().get('adminCommittee', false) == true);
-      allow create: if (isAdmin() || isRegAdmin(request.resource.data.region))
+      allow create: if (isAdmin() || regZone(request.resource.data))
         && request.resource.data.name is string
         && request.resource.data.status == 'pending';
       allow update: if isAdmin()
-        || (isRegAdmin(resource.data.region) && isRegAdmin(request.resource.data.region));
-      allow delete: if isAdmin() || isRegAdmin(resource.data.region);
+        || (regZone(resource.data) && regZone(request.resource.data));
+      allow delete: if isAdmin() || regZone(resource.data);
     }
     // البطاقات: التحقق من بطاقة برقمها متاح للجميع (get)، أما سرد البطاقات فللإدارة فقط
     match /cards/{id} {
