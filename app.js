@@ -2246,17 +2246,23 @@ APP.askQ=async q=>{q=String(q||"").replace(/^🛠\s*/,"").trim();if(!q)return;
 function renderPrivacy(){
   const P=LANG==="fr"?[
    ["🎯 Finalité","Les données servent uniquement à faire connaître, organiser et statistiquer les institutions sunnites du Mali, au service de la communauté."],
-   ["👁️ Ce qui est public","Le visiteur ne voit que les fiches vérifiées : nom, type et localisation de l'établissement."],
+   ["🏛️ Responsable des données","La Communauté Sunnite du Mali (تجمّع أهل السنة والجماعة في مالي), par son administrateur général de l'application."],
+   ["👁️ Ce qui est public","Le visiteur ne voit que les fiches vérifiées : ce qui est publié sur la fiche de l'établissement (nom, type, localisation et informations générales)."],
    ["📞 Téléphones et données de personnes","Jamais affichés aux visiteurs. Ils sont conservés séparément et seuls les administrateurs y accèdent."],
    ["✅ Exactitude","Aucune information n'est publiée avant vérification par un délégué habilité. Chacun peut demander une correction ou la suppression de ses données via le bouton « Signaler »."],
+   ["🗂️ Conservation","Une fiche reste publiée tant que l'établissement existe ; si son activité cesse, elle est archivée et n'est plus affichée. Les données personnelles sont supprimées dans un délai de 30 jours après une demande de suppression."],
    ["🔐 Sécurité","Comptes à rôles, journal des modifications, règles d'accès côté serveur et sauvegardes."],
+   ["✉️ Contact","Pour toute demande de correction ou de suppression : communautesunnitedumali@gmail.com, ou le bouton « Signaler » sur la fiche."],
    ["⚖️ Cadre légal","Le projet s'inspire des principes de la loi malienne n° 2013-015 sur la protection des données à caractère personnel (finalité, exactitude, sécurité, respect de la vie privée). Texte à valider avec un juriste avant adoption définitive."]
   ]:[
    ["🎯 الغرض من جمع البيانات","تُجمع البيانات للتعريف بالمؤسسات السنية في مالي وتنظيمها وإحصائها وخدمة المجتمع، ولا تُستعمل في غير ذلك."],
-   ["👁️ ما يراه الزائر","لا يرى الزائر إلا المؤسسات الموثقة: الاسم والنوع والموقع العام."],
+   ["🏛️ الجهة المسؤولة عن البيانات","تجمّع أهل السنة والجماعة في مالي، ويتولى إدارتها المشرف العام للتطبيق."],
+   ["👁️ ما يراه الزائر","لا يرى الزائر إلا المؤسسات الموثقة، وما نُشر في بطاقة المؤسسة: الاسم والنوع والموقع والمعلومات العامة."],
    ["📞 الهواتف وبيانات الأشخاص","لا تظهر للزوار أبداً، وتُحفظ في مكان منفصل لا يطّلع عليه إلا المشرفون."],
    ["✅ الدقة","لا تُنشر معلومة إلا بعد مراجعة المندوب المخوّل. ولكل شخص أن يطلب تصحيح بياناته أو حذفها عبر زر «إبلاغ» في صفحة المؤسسة."],
+   ["🗂️ مدة الاحتفاظ","تبقى بطاقة المؤسسة منشورة ما دامت المؤسسة قائمة، وإذا توقف نشاطها تُؤرشف ولا تُعرض للزوار. وتُحذف البيانات الشخصية خلال 30 يوماً من طلب الحذف."],
    ["🔐 الأمان","حسابات بصلاحيات، وسجل لكل تعديل، وقواعد حماية في الخادم، ونسخ احتياطية."],
+   ["✉️ التواصل","لطلب تصحيح بيانات أو حذفها: communautesunnitedumali@gmail.com، أو زر «إبلاغ» في بطاقة المؤسسة."],
    ["⚖️ الإطار القانوني","يراعي المشروع مبادئ القانون المالي رقم 2013-015 لحماية المعطيات ذات الطابع الشخصي (الغرض والدقة والأمان واحترام الخصوصية). والنص يُراجَع مع مختص قانوني قبل الاعتماد النهائي."]];
   return `<div class="sec"><h2>🔒 ${t("prvT")}</h2>${P.map(([h,b])=>`<div class="prv"><b>${h}</b><p>${esc(b)}</p></div>`).join("")}</div>`}
 /* ====== نسخة احتياطية كاملة واستعادتها ====== */
@@ -2547,7 +2553,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="72";
+const APP_VERSION="73";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
