@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الحادي عشر (+ ملاحظات المستخدمين) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثاني عشر (الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,6 +17,10 @@ service cloud.firestore {
     function isRegAdmin(r) { return ok() && me().role == 'regadmin' && me().region == r; }
     function isContrib() { return isAdmin() || (ok() && me().role in ['contributor','regadmin']); }
     function isViewer()  { return isContrib() || (ok() && me().role == 'viewer'); }
+    function myZone(r) {
+      return ok() && me().role in ['regadmin','contributor']
+        && me().get('region','') != '' && me().region == r;
+    }
     function isCat(c) { return c in ['mosques','schools','centers','duat','assoc','media']; }
 
     match /users/{uid} {
@@ -60,7 +64,13 @@ service cloud.firestore {
     }
     // سجل التعديلات: يُكتب ولا يُعدَّل
     match /logs/{id} {
-      allow create: if isContrib();
+      // لا يستطيع أحد أن ينسب فعلاً لغيره: حقل الفاعل يجب أن يطابق صاحب الحساب الكاتب
+      allow create: if isContrib()
+        && request.resource.data.keys().hasOnly(['at','by','byName','action','cat','ref','name','before'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at is string
+        && request.resource.data.action is string && request.resource.data.action.size() <= 30
+        && request.resource.data.get('name','') is string && request.resource.data.get('name','').size() <= 300;
       allow read: if isAdmin();
     }
     // الأخبار: يقرؤها الجميع، وينشرها المشرف العام
@@ -68,20 +78,26 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
-    // صور المؤسسات
+    // صور المؤسسات: المعرّف «فئة__رقم السجل». المشرف العام يكتب كل شيء (البطاقات والتواقيع وغيرها)،
+    // أما غيره فلا يكتب إلا صورة سجل موجود في إقليمه (المندوب: إقليمه، ومشرف الإقليم: إقليمه)
+    function photoCat(id) { return id.split('__')[0]; }
+    function photoRef(id) { return id.split('__').size() == 2 ? id.split('__')[1] : '-'; }
+    function photoRec(id) { return /databases/$(database)/documents/$(photoCat(id))/$(photoRef(id)); }
+    function photoZoneOk(id) {
+      return isCat(photoCat(id)) && exists(photoRec(id))
+        && (isRegAdmin(get(photoRec(id)).data.region) || myZone(get(photoRec(id)).data.region));
+    }
     match /photos/{id} {
       allow read: if true;
-      // صور البطاقات (المعرّف يبدأ بـ cards__) يكتبها المشرف العام ونوابه فقط
-      allow create, update: if isContrib() && (isAdmin() || !id.matches('cards__.*')) && request.resource.data.data is string
+      allow create, update: if isContrib() && (isAdmin() || photoZoneOk(id)) && request.resource.data.data is string
+        && request.resource.data.keys().hasOnly(['data'])
         && request.resource.data.data.size() < 900000
         && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
-      allow delete: if isContrib() && (isAdmin() || !id.matches('cards__.*'));
+      // يُسمح بحذف صورة يتيمة (سجلها محذوف) لأي نائب، لأن السجل يُحذف قبل صورته
+      allow delete: if isContrib() && (isAdmin() || photoZoneOk(id)
+        || (isCat(photoCat(id)) && !exists(photoRec(id))));
     }
     // مكاتب التجمع: المشرف العام يرى كل المكاتب، ومشرف الإقليم والمندوب يريان مكاتب منطقتهما فقط
-    function myZone(r) {
-      return ok() && me().role in ['regadmin','contributor']
-        && me().get('region','') != '' && me().region == r;
-    }
     match /offices/{id} {
       // أعضاء اللجنة الإدارية يطّلعون على جميع المكاتب
       // المكاتب: المشرف العام ونوابه، ومشرف الإقليم لإقليمه فقط، وأعضاء اللجنة الإدارية اطلاعاً. المندوب محجوب عنها
@@ -106,11 +122,17 @@ service cloud.firestore {
       allow read: if isCat(cat) && (isViewer() || resource.data.status == 'verified');
       // المندوب (مساهم) يُنشئ باسمه ويعدّل سجلات إقليمه فقط (ولو أدخلها غيره)؛ المشرف العام ومشرف الإقليم كما كانا
       allow create: if isCat(cat) && isContrib()
-        && request.resource.data.name is string
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.keys().size() <= 80
         && request.resource.data.status == 'pending'
         && (isAdmin() || request.resource.data.get('createdBy','') == request.auth.uid);
+      // مشرف الإقليم لا ينقل سجلاً إلى إقليم آخر: إقليم السجل ثابت عند تعديله
       allow update: if isCat(cat) && isContrib()
-        && (isAdmin() || isRegAdmin(resource.data.region)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.keys().size() <= 80
+        && (isAdmin()
+            || (isRegAdmin(resource.data.region)
+                && request.resource.data.get('region','') == resource.data.get('region',''))
             || (myZone(resource.data.region) && myZone(request.resource.data.region)
                 && request.resource.data.status == 'pending' && !('verifiedBy' in request.resource.data)));
       allow delete: if isCat(cat) && (isAdmin() || isRegAdmin(resource.data.region));
