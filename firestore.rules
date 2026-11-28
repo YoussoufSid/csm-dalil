@@ -125,7 +125,8 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
         && request.resource.data.keys().size() <= 80
         && request.resource.data.status == 'pending'
-        && (isAdmin() || request.resource.data.get('createdBy','') == request.auth.uid);
+        && (isAdmin() || (request.resource.data.get('createdBy','') == request.auth.uid
+            && myZone(request.resource.data.get('region',''))));
       // مشرف الإقليم لا ينقل سجلاً إلى إقليم آخر: إقليم السجل ثابت عند تعديله
       allow update: if isCat(cat) && isContrib()
         && request.resource.data.name is string && request.resource.data.name.size() <= 200
