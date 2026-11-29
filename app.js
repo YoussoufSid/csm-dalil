@@ -2129,7 +2129,7 @@ function renderPrintList(c){
      <div class="count">${t("prFilt")}: ${esc(fl)} · ${t("prDate")}: ${dfmt(new Date().toISOString())}</div></div><img src="mali-flag.svg" alt="" class="fl"></div>
     <div class="prtot">${t("prTot",{n:fmt(rows.length),v:fmt(v),p:fmt(rows.length-v)})}</div>
     ${rows.length?body:`<div class="empty">${t("noMatch")}</div>`}
-    <div class="prft">youssoufsid.github.io/csm-dalil — ${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
+    <div class="prft">csm-mali.github.io/csm-dalil —${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
 /* ====== الإبلاغ عن خطأ/اقتراح تعديل · المساعد المحلي · حماية البيانات ====== */
 Object.assign(S,{
  wa:["💬 واتساب","💬 WhatsApp"],
@@ -2377,7 +2377,7 @@ function renderGaps(){
    <div class="count">${t("prDate")}: ${dfmt(new Date().toISOString())}</div></div><img src="mali-flag.svg" alt="" class="fl"></div>
    <div class="prtot">${t("gapsTot",{n:fmt(all.length),g:fmt(all.filter(o=>o.g.length).length),o:fmt(all.filter(o=>!o.g.length).length)})} · ${GAPK.filter(([k])=>k!=="phone"||isAdmin()).map(([k,l])=>esc(L(S[l]))+": "+fmt(cnt[k])).join(" · ")}</div>
    ${bad.length?body:`<div class="empty">${t("gapsNone")}</div>`}
-   <div class="prft">youssoufsid.github.io/csm-dalil — ${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
+   <div class="prft">csm-mali.github.io/csm-dalil —${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
 /* ====== لوحات QR: صفحة عامة لكل مؤسسة موثقة + طباعة ملصقات جاهزة ====== */
 Object.assign(S,{
  qrB:["🔳 لوحات QR","🔳 Plaques QR"],
@@ -2510,7 +2510,7 @@ function renderMonthRep(){
    <div class="prdoc"><div class="prhd"><img src="logo.png" alt=""><div><b>${esc(L(["تجمع أهل السنة والجماعة في مالي","Communauté Sunnite du Mali (CSM)"]))}</b><h2>🗓️ ${t("mrepT")} — ${esc(m)}${reg?" — "+esc(tv(reg)):""}</h2><div class="count">${t("prDate")}: ${dfmt(new Date().toISOString())}</div></div><img src="mali-flag.svg" alt="" class="fl"></div>
    <div class="numg">${kp(t("mrepTotal"),tot.n)}${kp(t("mrNew"),tot.nw)}${kp(t("mrVer"),tot.vf)}${kp(t("mrPen"),tot.pd)}${kp(t("mrGap"),tot.gp)}${kp(t("mrRep")+" ("+t("mrRepD")+" "+fmt(repD)+")",reps.length)}</div>
    <table class="prt" style="margin-top:14px"><thead><tr><th>${t("region")}</th><th>${t("mrepTotal")}</th><th>${t("mrNew")}</th><th>${t("mrVer")}</th><th>${t("mrPen")}</th><th>${t("mrGap")}</th></tr></thead><tbody>${regs.map(rowR).join("")||`<tr><td colspan="6">—</td></tr>`}</tbody></table>
-   <div class="prft">youssoufsid.github.io/csm-dalil — ${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
+   <div class="prft">csm-mali.github.io/csm-dalil —${esc(L(["دليل المؤسسات السنية في مالي","Annuaire des institutions sunnites du Mali"]))}</div></div>`}
 
 /* ================= الأخبار ================= */
 Object.assign(S,{
@@ -2563,7 +2563,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="84";
+const APP_VERSION="85";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
