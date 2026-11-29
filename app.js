@@ -14,7 +14,7 @@ const S={
  favs:["المفضلة","Favoris"],report:["التقرير","Rapport"],users:["المستخدمون","Utilisateurs"],
  gMain:["عام","Général"],gDir:["الدليل","Annuaire"],gBrowse:["التصفح","Navigation"],gAdmin:["الإدارة","Administration"],
  install:["📲 تثبيت التطبيق","📲 Installer l'application"],logout:["↩ تسجيل الخروج","↩ Déconnexion"],
- rAdmin:["🛡️ نائب المدير","🛡️ Directeur adjoint"],rContrib:["✍️ مندوب","✍️ Délégué"],rViewer:["👁️ مطّلع","👁️ Lecteur"],
+ rAdmin:["🛡️ الأمين الإداري","🛡️ Secrétaire administratif"],rContrib:["✍️ مندوب","✍️ Délégué"],rViewer:["👁️ مطّلع","👁️ Lecteur"],
  demoBanner:["🧪 الوضع التجريبي: البيانات تُحفظ على هذا الجهاز فقط.","🧪 Mode démo : les données sont enregistrées sur cet appareil uniquement."],
  viewerBanner:["صلاحيتك للاطلاع فقط. للإدخال اطلب من المشرف صلاحية «مندوب».","Vous êtes en lecture seule. Demandez à l'administrateur le rôle « Délégué » pour saisir des données."],
  demoNoLogout:["الوضع التجريبي لا يحتاج إلى خروج","Pas de déconnexion en mode démo"],
@@ -35,10 +35,10 @@ const S={
  studentsGender:["الطلاب حسب الجنس","Élèves par sexe"],male:["ذكور","Garçons"],female:["إناث","Filles"],
  waqfStatus:["وضعية وقف المساجد","Statut waqf des mosquées"],duatFields:["مجالات نشاط الدعاة","Domaines des prédicateurs"],
  langsChart:["لغات الدعوة والبث","Langues de prêche et de diffusion"],assocFields:["مجالات عمل الجمعيات","Domaines des associations"],
- verifStatus:["حالة التوثيق","État de vérification"],filtB:["تصفية","Filtres"],emptyCats:["أقسام لم تُسجَّل فيها مؤسسات بعد:","Rubriques encore vides :"],draftQ:["لديك مسودة غير محفوظة لهذا النموذج.","Vous avez un brouillon non enregistré."],draftUse:["↺ استعادتها","↺ Restaurer"],draftDrop:["تجاهل","Ignorer"],darkB:["الوضع الليلي","Mode sombre"],depT:["نواب مدير التطبيق","Directeurs adjoints"],depHint:["يعيّن المدير حتى {n} نواب لهم صلاحيات الإدارة كاملة (اختر «نائب المدير» في خانة الدور). ولأعضاء اللجنة الإدارية أن يطلبوا هذه الصلاحية، فتُمنح بموافقة المدير ولا تُحسب من العدد.","Le directeur nomme jusqu'à {n} adjoints. Les membres du comité administratif peuvent demander ces droits, accordés après son accord."],
- depFull:["اكتمل عدد النواب ({n}). أزل نائبا أولا.","Nombre maximal d'adjoints atteint ({n})."],reqT:["طلبات صلاحية نائب المدير","Demandes de droits d'adjoint"],reqOk:["✅ موافقة","✅ Accepter"],reqNo:["رفض","Refuser"],
- reqOkQ:["منح {n} صلاحيات نائب المدير؟","Accorder les droits d'adjoint à {n} ?"],reqOkT:["✅ مُنحت الصلاحية","✅ Droits accordés"],reqNoT:["رُفض الطلب","Demande refusée"],
- reqAsk:["طلب صلاحيات نائب المدير","Demander les droits d'adjoint"],reqSent:["📨 أُرسل طلبك إلى المدير","📨 Demande envoyée"],reqCancel:["أُلغي الطلب","Demande annulée"],reqWait:["طلبك بانتظار موافقة المدير","En attente de l'accord du directeur"],reqCancelB:["إلغاء","Annuler"],bvBtn:["✅ توثيق المعروض ({n})","✅ Vérifier la liste ({n})"],bvQ:["توثيق {n} سجلا دفعة واحدة؟ تأكد من مراجعتها أولا.","Vérifier {n} fiche(s) d'un coup ?"],bvDone:["✅ وُثّق {n} سجلا","✅ {n} fiche(s) vérifiée(s)"],
+ verifStatus:["حالة التوثيق","État de vérification"],filtB:["تصفية","Filtres"],emptyCats:["أقسام لم تُسجَّل فيها مؤسسات بعد:","Rubriques encore vides :"],draftQ:["لديك مسودة غير محفوظة لهذا النموذج.","Vous avez un brouillon non enregistré."],draftUse:["↺ استعادتها","↺ Restaurer"],draftDrop:["تجاهل","Ignorer"],darkB:["الوضع الليلي","Mode sombre"],depT:["الأمناء الإداريون","Secrétaires administratifs"],depHint:["يعيّن المدير حتى {n} أمناء إداريين لهم صلاحيات الإدارة كاملة (اختر «الأمين الإداري» في خانة الدور). ولأعضاء اللجنة الإدارية أن يطلبوا هذه الصلاحية، فتُمنح بموافقة المدير ولا تُحسب من العدد.","Le directeur nomme jusqu'à {n} adjoints. Les membres du comité administratif peuvent demander ces droits, accordés après son accord."],
+ depFull:["اكتمل عدد الأمناء الإداريين ({n}). أزل أميناً أولاً.","Nombre maximal d'adjoints atteint ({n})."],reqT:["طلبات صلاحية الأمين الإداري","Demandes de droits de secrétaire administratif"],reqOk:["✅ موافقة","✅ Accepter"],reqNo:["رفض","Refuser"],
+ reqOkQ:["منح {n} صلاحيات الأمين الإداري؟","Accorder les droits de secrétaire administratif à {n} ?"],reqOkT:["✅ مُنحت الصلاحية","✅ Droits accordés"],reqNoT:["رُفض الطلب","Demande refusée"],
+ reqAsk:["طلب صلاحيات الأمين الإداري","Demander les droits de secrétaire administratif"],reqSent:["📨 أُرسل طلبك إلى المدير","📨 Demande envoyée"],reqCancel:["أُلغي الطلب","Demande annulée"],reqWait:["طلبك بانتظار موافقة المدير","En attente de l'accord du directeur"],reqCancelB:["إلغاء","Annuler"],bvBtn:["✅ توثيق المعروض ({n})","✅ Vérifier la liste ({n})"],bvQ:["توثيق {n} سجلا دفعة واحدة؟ تأكد من مراجعتها أولا.","Vérifier {n} fiche(s) d'un coup ?"],bvDone:["✅ وُثّق {n} سجلا","✅ {n} fiche(s) vérifiée(s)"],
  pendBanner2:["🕓 {n} سجلا قيد المراجعة — اضغط على قسم لمراجعته:","🕓 {n} fiche(s) en attente — touchez une rubrique :"],qCall:["اتصال","Appeler"],qGo:["الاتجاهات","Itinéraire"],
  bnMenu:["المزيد","Plus"],codeL:["الرقم الخاص","Numéro d'identification"],codeCopied:["نُسخ الرقم","Numéro copié"],verified:["موثّق","Vérifié"],pending:["قيد المراجعة","En attente"],
  export:["تصدير البيانات","Exporter les données"],exportHint:["ملف CSV يُفتح مباشرة في Excel.","Fichier CSV lisible directement dans Excel."],allInOne:["⬇️ الكل في ملف واحد","⬇️ Tout dans un fichier"],
@@ -73,7 +73,7 @@ const S={
  item:["البند","Élément"],studTot:["مجموع الطلاب والدارسين","Total élèves"],ofGirls:["منهم الإناث","dont filles"],teachersT:["المعلمون والمحفّظون","Enseignants et maîtres"],
  huffazT:["الحفاظ المتخرجون","Hafiz diplômés"],recog:["مدارس معترف بها رسمياً","Écoles reconnues"],waqfCol:["وضعية الوقف","Statut waqf"],mosqN:["عدد المساجد","Nb de mosquées"],
  prepared:["إعداد: لجنة الإحصاء والتوثيق","Préparé par : Commission statistique"],approved:["اعتماد: ............................","Visa : ............................"],
- usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «نائب المدير» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de direction, avec une direction obligatoire). Les « Directeurs adjoints » sont nommés par le directeur seul."],
+ usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «الأمين الإداري» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de direction, avec une direction obligatoire). Les « Secrétaires administratifs » sont nommés par le directeur seul."],
  name:["الاسم","Nom"],email:["البريد","E-mail"],state:["الحالة","État"],role:["الصلاحية","Rôle"],you:["أنت","Vous"],noUsers:["لا يوجد مستخدمون بعد.","Aucun utilisateur."],
  roleUpd:["تم تحديث الصلاحية","Rôle mis à jour"],adminOnly:["هذا القسم للمشرفين.","Section réservée aux administrateurs."],
  signIn:["تسجيل الدخول","Connexion"],signUp:["إنشاء حساب مندوب","Créer un compte délégué"],
@@ -200,7 +200,7 @@ const LOC=[
 const flab=(f,x)=>f.k==="commune"?((x&&x.region)===BAMAKO?["المديرية","Direction"]:["الدائرة","Cercle"]):f.l;
 const locLine=x=>{const a=[tv(x.region),tv(x.commune),x.region===BAMAKO?"":x.city,x.quarter].filter(Boolean);return a.filter((v,i)=>a.indexOf(v)===i).join(" · ")};
 const TAIL=[{k:"phone",l:["الهاتف","Téléphone"],t:"tel",priv:1},{k:"notes",l:["ملاحظات","Remarques"],t:"area",full:1}];
-const ROLES={pending:["بانتظار الموافقة","En attente"],viewer:["مطّلع","Lecteur"],contributor:["مندوب","Délégué"],regadmin:["مشرف إقليم","Superviseur régional"],admin:["نائب المدير","Directeur adjoint"]};
+const ROLES={pending:["بانتظار الموافقة","En attente"],viewer:["مطّلع","Lecteur"],contributor:["مندوب","Délégué"],regadmin:["مشرف إقليم","Superviseur régional"],admin:["الأمين الإداري","Secrétaire administratif"]};
 // التسمية حسب النطاق: في باماكو «مشرف/مندوب مديرية»، وفي بقية الأقاليم «مشرف/مندوب إقليم»
 const roleL=(k,r)=>{if(!r||(k!=="regadmin"&&k!=="contributor"))return ROLES[k];const b=r===BAMAKO;return k==="regadmin"?(b?["مشرف مديرية","Superviseur de direction"]:ROLES.regadmin):(b?["مندوب مديرية","Délégué de direction"]:["مندوب إقليم","Délégué régional"])};
 const L=a=>Array.isArray(a)?a[LANG==="fr"?1:0]:a;
@@ -2563,7 +2563,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="82";
+const APP_VERSION="83";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
