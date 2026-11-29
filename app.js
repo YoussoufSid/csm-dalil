@@ -73,7 +73,7 @@ const S={
  item:["البند","Élément"],studTot:["مجموع الطلاب والدارسين","Total élèves"],ofGirls:["منهم الإناث","dont filles"],teachersT:["المعلمون والمحفّظون","Enseignants et maîtres"],
  huffazT:["الحفاظ المتخرجون","Hafiz diplômés"],recog:["مدارس معترف بها رسمياً","Écoles reconnues"],waqfCol:["وضعية الوقف","Statut waqf"],mosqN:["عدد المساجد","Nb de mosquées"],
  prepared:["إعداد: لجنة الإحصاء والتوثيق","Préparé par : Commission statistique"],approved:["اعتماد: ............................","Visa : ............................"],
- usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه. أما «نائب المدير» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région. Les « Directeurs adjoints » sont nommés par le directeur seul."],
+ usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «نائب المدير» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de direction, avec une direction obligatoire). Les « Directeurs adjoints » sont nommés par le directeur seul."],
  name:["الاسم","Nom"],email:["البريد","E-mail"],state:["الحالة","État"],role:["الصلاحية","Rôle"],you:["أنت","Vous"],noUsers:["لا يوجد مستخدمون بعد.","Aucun utilisateur."],
  roleUpd:["تم تحديث الصلاحية","Rôle mis à jour"],adminOnly:["هذا القسم للمشرفين.","Section réservée aux administrateurs."],
  signIn:["تسجيل الدخول","Connexion"],signUp:["إنشاء حساب مندوب","Créer un compte délégué"],
@@ -268,7 +268,7 @@ function autoBkSet(v){ls.set("csm-autobk",!!v);toast(v?L(["✅ فُعّلت ال
 // ترحيب يظهر مرة واحدة للمندوب بعد قبوله وتعيين إقليمه
 function welcomeOnce(){
   try{if(!me||me.role!=="contributor"||!me.region||!me.uid)return;const k="csm-wel-"+me.uid;if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){return}
-  ask(L([`مرحباً بك مندوباً عن إقليم ${me.region}.\n\n١) أضف المؤسسة: الاسم والموقع وصورة.\n٢) ابحث أولاً لتجنب التكرار.\n٣) سجلاتك تُراجَع من مشرف الإقليم.\n\nتجد «الدليل المختصر» في القائمة متى شئت.`,`Bienvenue, délégué de la région ${me.region}.\n\n1) Ajoutez l'institution : nom, lieu, photo.\n2) Cherchez d'abord pour éviter les doublons.\n3) Vos fiches sont relues par le superviseur.\n\nLe guide rapide est dans le menu.`]),L(["ابدأ","Commencer"]),true)}
+  ask(L([`${me.region===BAMAKO&&me.commune?`مرحباً بك مندوباً عن ${me.commune}`:`مرحباً بك مندوباً عن إقليم ${me.region}`}.\n\n١) أضف المؤسسة: الاسم والموقع وصورة.\n٢) ابحث أولاً لتجنب التكرار.\n٣) سجلاتك تُراجَع من ${me.region===BAMAKO?"مشرف المديرية":"مشرف الإقليم"}.\n\nتجد «الدليل المختصر» في القائمة متى شئت.`,`Bienvenue, délégué ${me.region===BAMAKO&&me.commune?"de la "+me.commune:"de la région "+me.region}.\n\n1) Ajoutez l'institution : nom, lieu, photo.\n2) Cherchez d'abord pour éviter les doublons.\n3) Vos fiches sont relues par le superviseur.\n\nLe guide rapide est dans le menu.`]),L(["ابدأ","Commencer"]),true)}
 // إمكانية الوصول: تسمية الأزرار التي لا نص فيها (رموز فقط) لقارئات الشاشة
 const ICONL={"🗑":["حذف","Supprimer"],"✏":["تعديل","Modifier"],"☰":["القائمة","Menu"],"🌙":["الوضع الليلي","Mode sombre"],"☀":["الوضع النهاري","Mode clair"],"✖":["إغلاق","Fermer"],"✕":["إغلاق","Fermer"],"×":["إغلاق","Fermer"],"🔍":["بحث","Rechercher"],"🔎":["بحث","Rechercher"],"⭐":["المفضلة","Favoris"],"☆":["المفضلة","Favoris"],"📋":["نسخ","Copier"],"🖨":["طباعة","Imprimer"],"📤":["مشاركة","Partager"],"🎤":["إدخال صوتي","Saisie vocale"],"📍":["الموقع","Position"],"📷":["صورة","Photo"],"➕":["إضافة","Ajouter"],"🔄":["تحديث","Actualiser"],"⚙":["الإعدادات","Réglages"]};
 function a11y(){document.querySelectorAll("button:not([aria-label]),a:not([aria-label])").forEach(b=>{const tx=b.textContent.trim();if(!tx||/[\p{L}\p{N}]/u.test(tx))return;const ti=(b.getAttribute("title")||"").trim();const k=[...tx][0];const l=ti||(ICONL[k]?L(ICONL[k]):"");if(l)b.setAttribute("aria-label",l)})}
@@ -2563,7 +2563,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="80";
+const APP_VERSION="81";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
