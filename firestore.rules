@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، وفي باماكو لا بد لكل مشرف ومندوب من مديرية، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -25,13 +25,16 @@ service cloud.firestore {
     function inCommune(rec) {
       return me().get('commune','') == '' || me().get('commune','') == rec.get('commune','');
     }
+    // في باماكو لكل مشرف ومندوب مديرية واحدة لا بد منها؛ بلا مديرية في ملفه لا يكتب شيئاً (المشرف العام وحده يشمل المقاطعة كلها)
+    function bkoNoCom() { return me().region == 'مقاطعة باماكو' && me().get('commune','') == ''; }
     function regZone(rec) {
       return ok() && me().role == 'regadmin' && me().get('region','') != ''
-        && me().region == rec.get('region','') && inCommune(rec);
+        && me().region == rec.get('region','') && inCommune(rec) && !bkoNoCom();
     }
     function conZone(rec) {
       return ok() && me().role in ['regadmin','contributor'] && me().get('region','') != ''
-        && me().region == rec.get('region','') && inCommune(rec);
+        && me().region == rec.get('region','') && inCommune(rec)
+        && !bkoNoCom();
     }
     function isCat(c) { return c in ['mosques','schools','centers','duat','assoc','media']; }
 
