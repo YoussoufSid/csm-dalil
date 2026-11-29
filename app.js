@@ -991,6 +991,7 @@ APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id
   // تغيّر الإقليم: تتبدّل خانة المديرية/الدائرة، وتختفي «المدينة/القرية» في باماكو
   const updLoc=(r,chg)=>{const w=$("#w_commune");if(w){let cur=$("#f_commune").value;if(cur==="__o")cur="";if(chg&&cur&&!officialCommunes(r).includes(cur))cur="";w.innerHTML=`<label id="l_commune">${L(flab({k:"commune"},{region:r}))}</label>`+communeInput(r,r===BAMAKO&&!DIRECTORATES.includes(cur)?"":cur)}const wc=$("#w_city");if(wc)wc.style.display=r===BAMAKO?"none":"";updQuarter(r,chg)};
   if($("#f_region")){$("#f_region").onchange=e=>{["quarter","city","landmark"].forEach(k=>{const n=$("#f_"+k);if(n)n.value=""});updLoc(e.target.value,1)};updLoc(vals.region||"")}
+  if(c!=="offices"&&!isAdmin()&&me&&me.commune&&me.region===BAMAKO&&$("#f_region")){const rg=$("#f_region");rg.value=BAMAKO;rg.disabled=true;updLoc(BAMAKO);const cm=$("#f_commune");if(cm){cm.value=me.commune;cm.disabled=true}}
   if(c==="offices"&&!isAdmin()&&$("#f_region")){const rg=$("#f_region");rg.value=me.region;rg.disabled=true;updLoc(me.region);
     const ok=me.region===BAMAKO?LV_BKO:LV_REG;[...$("#f_level").options].forEach(o=>{if(o.value&&!ok.includes(o.value))o.remove()})}
   if(c==="offices")structBind();
@@ -2560,7 +2561,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="78";
+const APP_VERSION="79";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
