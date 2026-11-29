@@ -35,8 +35,8 @@ const S={
  studentsGender:["الطلاب حسب الجنس","Élèves par sexe"],male:["ذكور","Garçons"],female:["إناث","Filles"],
  waqfStatus:["وضعية وقف المساجد","Statut waqf des mosquées"],duatFields:["مجالات نشاط الدعاة","Domaines des prédicateurs"],
  langsChart:["لغات الدعوة والبث","Langues de prêche et de diffusion"],assocFields:["مجالات عمل الجمعيات","Domaines des associations"],
- verifStatus:["حالة التوثيق","État de vérification"],filtB:["تصفية","Filtres"],emptyCats:["أقسام لم تُسجَّل فيها مؤسسات بعد:","Rubriques encore vides :"],draftQ:["لديك مسودة غير محفوظة لهذا النموذج.","Vous avez un brouillon non enregistré."],draftUse:["↺ استعادتها","↺ Restaurer"],draftDrop:["تجاهل","Ignorer"],darkB:["الوضع الليلي","Mode sombre"],depT:["الأمناء الإداريون","Secrétaires administratifs"],depHint:["يعيّن المدير حتى {n} أمناء إداريين لهم صلاحيات الإدارة كاملة (اختر «الأمين الإداري» في خانة الدور). ولأعضاء اللجنة الإدارية أن يطلبوا هذه الصلاحية، فتُمنح بموافقة المدير ولا تُحسب من العدد.","Le directeur nomme jusqu'à {n} adjoints. Les membres du comité administratif peuvent demander ces droits, accordés après son accord."],
- depFull:["اكتمل عدد الأمناء الإداريين ({n}). أزل أميناً أولاً.","Nombre maximal d'adjoints atteint ({n})."],reqT:["طلبات صلاحية الأمين الإداري","Demandes de droits de secrétaire administratif"],reqOk:["✅ موافقة","✅ Accepter"],reqNo:["رفض","Refuser"],
+ verifStatus:["حالة التوثيق","État de vérification"],filtB:["تصفية","Filtres"],emptyCats:["أقسام لم تُسجَّل فيها مؤسسات بعد:","Rubriques encore vides :"],draftQ:["لديك مسودة غير محفوظة لهذا النموذج.","Vous avez un brouillon non enregistré."],draftUse:["↺ استعادتها","↺ Restaurer"],draftDrop:["تجاهل","Ignorer"],darkB:["الوضع الليلي","Mode sombre"],depT:["الأمناء الإداريون","Secrétaires administratifs"],depHint:["يعيّن المدير حتى {n} أمناء إداريين لهم صلاحيات الإدارة كاملة (اختر «الأمين الإداري» في خانة الدور). ولأعضاء اللجنة الإدارية أن يطلبوا هذه الصلاحية، فتُمنح بموافقة المدير ولا تُحسب من العدد.","Le directeur nomme jusqu'à {n} secrétaires administratifs. Les membres du comité administratif peuvent demander ces droits, accordés après son accord."],
+ depFull:["اكتمل عدد الأمناء الإداريين ({n}). أزل أميناً أولاً.","Nombre maximal de secrétaires administratifs atteint ({n})."],reqT:["طلبات صلاحية الأمين الإداري","Demandes de droits de secrétaire administratif"],reqOk:["✅ موافقة","✅ Accepter"],reqNo:["رفض","Refuser"],
  reqOkQ:["منح {n} صلاحيات الأمين الإداري؟","Accorder les droits de secrétaire administratif à {n} ?"],reqOkT:["✅ مُنحت الصلاحية","✅ Droits accordés"],reqNoT:["رُفض الطلب","Demande refusée"],
  reqAsk:["طلب صلاحيات الأمين الإداري","Demander les droits de secrétaire administratif"],reqSent:["📨 أُرسل طلبك إلى المدير","📨 Demande envoyée"],reqCancel:["أُلغي الطلب","Demande annulée"],reqWait:["طلبك بانتظار موافقة المدير","En attente de l'accord du directeur"],reqCancelB:["إلغاء","Annuler"],bvBtn:["✅ توثيق المعروض ({n})","✅ Vérifier la liste ({n})"],bvQ:["توثيق {n} سجلا دفعة واحدة؟ تأكد من مراجعتها أولا.","Vérifier {n} fiche(s) d'un coup ?"],bvDone:["✅ وُثّق {n} سجلا","✅ {n} fiche(s) vérifiée(s)"],
  pendBanner2:["🕓 {n} سجلا قيد المراجعة — اضغط على قسم لمراجعته:","🕓 {n} fiche(s) en attente — touchez une rubrique :"],qCall:["اتصال","Appeler"],qGo:["الاتجاهات","Itinéraire"],
@@ -2563,7 +2563,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="83";
+const APP_VERSION="84";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
