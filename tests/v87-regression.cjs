@@ -31,7 +31,7 @@ async function regression(app,sw,version,rules){
   let me=null,view="home",phones={},users=[],logs=[],news=[],reports=[],cards=[],pendingWrites=0;
   const BAMAKO="مقاطعة باماكو",OWNER_EMAIL="owner@example.invalid",ALLC=["mosques","offices"],ORDER=[...ALLC],data={mosques:[],offices:[]},raw={mosques:[],offices:[]},CONFIG={};
   const location={hash:"#home"},dlg={open:false,close(){this.open=false}};
-  const render=()=>{},renderAuth=()=>{},syncBadge=()=>{},keepRec=()=>true,applyScope=()=>{},toast=()=>{},errMsg=e=>String(e),t=k=>k,authMsg=()=>{},authErr=e=>e;
+  const closePrivateMosque=()=>{},render=()=>{},renderAuth=()=>{},syncBadge=()=>{},keepRec=()=>true,applyScope=()=>{},toast=()=>{},errMsg=e=>String(e),t=k=>k,authMsg=()=>{},authErr=e=>e;
   ${helpers}
   const syncOrder=()=>{},canIssue=()=>isAdmin();
   const mockAuth={currentUser:null};let authCallback;
