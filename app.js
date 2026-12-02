@@ -75,7 +75,7 @@ const S={
  item:["البند","Élément"],studTot:["مجموع الطلاب والدارسين","Total élèves"],ofGirls:["منهم الإناث","dont filles"],teachersT:["المعلمون والمحفّظون","Enseignants et maîtres"],
  huffazT:["الحفاظ المتخرجون","Hafiz diplômés"],recog:["مدارس معترف بها رسمياً","Écoles reconnues"],waqfCol:["وضعية الوقف","Statut waqf"],mosqN:["عدد المساجد","Nb de mosquées"],
  prepared:["إعداد: لجنة الإحصاء والتوثيق","Préparé par : Commission statistique"],approved:["اعتماد: ............................","Visa : ............................"],
- usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «الأمين الإداري» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de direction, avec une direction obligatoire). Les « Secrétaires administratifs » sont nommés par le directeur seul."],
+ usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «الأمين الإداري» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de commune, avec une commune obligatoire). Les « Secrétaires administratifs » sont nommés par le directeur seul."],
  name:["الاسم","Nom"],email:["البريد","E-mail"],state:["الحالة","État"],role:["الصلاحية","Rôle"],you:["أنت","Vous"],noUsers:["لا يوجد مستخدمون بعد.","Aucun utilisateur."],
  roleUpd:["تم تحديث الصلاحية","Rôle mis à jour"],adminOnly:["هذا القسم للمشرفين.","Section réservée aux administrateurs."],
  signIn:["تسجيل الدخول","Connexion"],signUp:["إنشاء حساب مندوب","Créer un compte délégué"],
@@ -103,7 +103,7 @@ const S={
 const t=(k,v)=>{let s=(S[k]||[k,k])[LANG==="fr"?1:0];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
 const FRV={
  "نشط":"En activité","قيد البناء":"En construction","متوقف مؤقتًا":"Temporairement fermé","متوقف نهائيًا":"Définitivement fermé","دروس علمية":"Cours religieux","حلقات تحفيظ القرآن":"Cercles de mémorisation du Coran","محاضرات وندوات":"Conférences et séminaires","دورات تعليمية":"Sessions de formation","أنشطة اجتماعية":"Activités sociales","مكتبة تابعة للمسجد":"Bibliothèque rattachée à la mosquée","مدرسة":"École","مركز تحفيظ":"Centre coranique",
-"القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau de direction communale (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
+"القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau communal (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
 "أسبوعية":"Hebdomadaire","شهرية":"Mensuelle","فصلية":"Trimestrielle","سنوية":"Annuelle","غير منتظمة":"Irrégulière",
 "جامع تقام فيه الجمعة":"Grande mosquée (vendredi)","مسجد للصلوات الخمس":"Mosquée de quartier","مصلى":"Salle de prière",
 "موقوف بوثيقة رسمية":"Waqf avec acte officiel","موقوف بلا وثيقة":"Waqf sans acte","غير موقوف":"Non waqf","غير معروف":"Inconnu","غير محدد":"Non précisé",
@@ -123,7 +123,7 @@ const FRV={
 "إذاعة FM":"Radio FM","قناة تلفزيونية":"Chaîne de télévision","قناة / صفحة على الإنترنت":"Chaîne / page en ligne","مطبوعة / مجلة":"Publication / revue",
 "مقاطعة باماكو":"District de Bamako","كاي":"Kayes","كوليكورو":"Koulikoro","سيكاسو":"Sikasso","سيغو":"Ségou","موبتي":"Mopti","تمبكتو":"Tombouctou","غاو":"Gao","كيدال":"Kidal","تاوديني":"Taoudénit","ميناكا":"Ménaka","بوغوني":"Bougouni","ديويلا":"Dioïla","نيورو الساحل":"Nioro du Sahel","كيتا":"Kita","كوتيالا":"Koutiala","نارا":"Nara","بانديغارا":"Bandiagara","سان":"San","دوينتزا":"Douentza",
 "موثّق":"Vérifié","قيد المراجعة":"En attente",
-"المديرية الأولى":"Direction 1","المديرية الثانية":"Direction 2","المديرية الثالثة":"Direction 3","المديرية الرابعة":"Direction 4","المديرية الخامسة":"Direction 5","المديرية السادسة":"Direction 6","مديرية كالابان كورو":"Direction de Kalaban Coro","مديرية موريبابوغو وانغاباكورو":"Direction de Moribabougou et N'Gabacoro"
+"المديرية الأولى":"Commune 1","المديرية الثانية":"Commune 2","المديرية الثالثة":"Commune 3","المديرية الرابعة":"Commune 4","المديرية الخامسة":"Commune 5","المديرية السادسة":"Commune 6","مديرية كالابان كورو":"Commune de Kalaban Coro","مديرية موريبابوغو وانغاباكورو":"Commune de Moribabougou et N'Gabacoro"
 };
 const tv=v=>v==="مقاطعة باماكو"&&LANG!=="fr"?"مقاطعة بماكو":(LANG==="fr"&&FRV[v]?FRV[v]:v);   // ترجمة قيمة مخزّنة للعرض فقط
 
@@ -203,12 +203,12 @@ const LOC=[
  {k:"landmark",l:["أقرب معلم","Repère le plus proche"],ph:["مثال: قرب سوق الحي، خلف المدرسة الابتدائية","Ex. : près du marché, derrière l'école"]},
  {k:"gps",l:["الإحداثيات (خط العرض، خط الطول)","Coordonnées GPS (lat, long)"],t:"gps"}];
 // تسمية الخانة حسب الإقليم: «المديرية» في باماكو و«الدائرة» في غيرها
-const flab=(f,x)=>f.k==="commune"?((x&&x.region)===BAMAKO?["المديرية","Direction"]:["الدائرة","Cercle"]):f.l;
+const flab=(f,x)=>f.k==="commune"?((x&&x.region)===BAMAKO?["المديرية","Commune"]:["الدائرة","Cercle"]):f.l;
 const locLine=x=>{const a=[tv(x.region),tv(x.commune),x.region===BAMAKO?"":x.city,x.quarter].filter(Boolean);return a.filter((v,i)=>a.indexOf(v)===i).join(" · ")};
 const TAIL=[{k:"phone",l:["الهاتف","Téléphone"],t:"tel",priv:1},{k:"notes",l:["ملاحظات","Remarques"],t:"area",full:1}];
 const ROLES={pending:["بانتظار الموافقة","En attente"],viewer:["مطّلع","Lecteur"],contributor:["مندوب","Délégué"],regadmin:["مشرف إقليم","Superviseur régional"],admin:["الأمين الإداري","Secrétaire administratif"]};
 // التسمية حسب النطاق: في باماكو «مشرف/مندوب مديرية»، وفي بقية الأقاليم «مشرف/مندوب إقليم»
-const roleL=(k,r)=>{if(!r||(k!=="regadmin"&&k!=="contributor"))return ROLES[k];const b=r===BAMAKO;return k==="regadmin"?(b?["مشرف مديرية","Superviseur de direction"]:ROLES.regadmin):(b?["مندوب مديرية","Délégué de direction"]:["مندوب إقليم","Délégué régional"])};
+const roleL=(k,r)=>{if(!r||(k!=="regadmin"&&k!=="contributor"))return ROLES[k];const b=r===BAMAKO;return k==="regadmin"?(b?["مشرف مديرية","Superviseur de commune"]:ROLES.regadmin):(b?["مندوب مديرية","Délégué de commune"]:["مندوب إقليم","Délégué régional"])};
 const L=a=>Array.isArray(a)?a[LANG==="fr"?1:0]:a;
 const cl=c=>L(CATS[c].label), co=c=>L(CATS[c].one);
 
@@ -922,7 +922,7 @@ function renderUsers(){
      ${me.owner?`<button class="bp sm" onclick="APP.reqOk('${esc(u.uid)}')">${t("reqOk")}</button><button class="bs sm" onclick="APP.reqNo('${esc(u.uid)}')">${t("reqNo")}</button>`:`<span class="count">🔒 ${t("ownerOnly")}</span>`}</div>`).join("")}`:""}</div>
   <div class="sec"><h2>${t("users")} (${fmt(users.length)})</h2>${rows.length?`<div class="tw"><table><tr><th>${t("name")}</th><th>${t("email")}</th><th>${t("state")}</th><th>${t("role")}</th></tr>
   ${rows.map(u=>`<tr><td>${esc(u.name)}${u.suspended?` <span class="tag" style="background:#fde8e8;color:#b42318">⏸️ ${L(["معلّق","Suspendu"])}</span>`:""}${u.reqRegion&&!u.region?`<div class="count">🗺️ ${L(["يطلب العمل في:","Demande :"])} ${esc(tv(u.reqRegion))}</div>`:""}</td><td dir="ltr">${esc(u.email)}</td><td><span class="ubadge ${esc(u.role)}">${L(ROLES[u.role])||esc(u.role)}</span></td>
-  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(roleL(k,u.region))}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${(u.role==="regadmin"||u.role==="contributor")&&u.region===BAMAKO?`<select style="margin-top:4px" title="${esc(L(["تخصيصه لمديرية واحدة من مديريات باماكو","Limiter à une direction de Bamako"]))}" onchange="APP.ucommune('${esc(u.uid)}',this.value)"><option value="">${L(["— اختر المديرية (لازمة في باماكو) —","— Choisir la direction (obligatoire à Bamako) —"])}</option>${DIRECTORATES.map(d=>`<option value="${esc(d)}" ${u.commune===d?"selected":""}>${esc(tv(d))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
+  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(roleL(k,u.region))}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${(u.role==="regadmin"||u.role==="contributor")&&u.region===BAMAKO?`<select style="margin-top:4px" title="${esc(L(["تخصيصه لمديرية واحدة من مديريات باماكو","Limiter à une commune de Bamako"]))}" onchange="APP.ucommune('${esc(u.uid)}',this.value)"><option value="">${L(["— اختر المديرية (لازمة في باماكو) —","— Choisir la commune (obligatoire à Bamako) —"])}</option>${DIRECTORATES.map(d=>`<option value="${esc(d)}" ${u.commune===d?"selected":""}>${esc(tv(d))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
 }
 const MAX_DEP=6,OWNER="sidibey487@gmail.com";
 // النواب المعيَّنون مباشرة (حدّهم 6)، أما أعضاء اللجنة الإدارية المأذون لهم فلا يُحسبون
@@ -1399,7 +1399,7 @@ APP.csv=c=>{
   const out=[];
   cats.forEach(k=>{const fs=fieldsOf(k).filter(f=>!f.priv||isAdmin());
     if(cats.length>1)out.push(cell(CATS[k].ic+" "+cl(k)));
-    out.push([t("codeL"),...fs.map(f=>f.k==="commune"?(LANG==="fr"?"Direction / Cercle":"المديرية / الدائرة"):L(f.l)),t("csvStatus"),t("csvBy"),t("csvDate")].map(cell).join(","));
+    out.push([t("codeL"),...fs.map(f=>f.k==="commune"?(LANG==="fr"?"Commune / Cercle":"المديرية / الدائرة"):L(f.l)),t("csvStatus"),t("csvBy"),t("csvDate")].map(cell).join(","));
     data[k].forEach(x=>out.push([x.code||"",...fs.map(f=>f.priv?phones[pkey(k,x.id)]:x[f.k]),x.status==="verified"?"موثّق":"قيد المراجعة",x.createdByName||"",(x.createdAt||"").slice(0,10)].map(cell).join(",")));
     if(cats.length>1)out.push("")});
   const a=document.createElement("a");
@@ -1419,7 +1419,7 @@ function errMsg(e){
 /* ================= الإصدار الرابع: إضافات ================= */
 Object.assign(S,{
  noDataYet:["أقاليم لم تُسجَّل فيها مؤسسات بعد","Régions sans institution pour l'instant"],
- directorates:["المديريات","Directions"],cercles:["الدوائر","Cercles"],unspecified:["غير محدد","Non précisé"],
+ directorates:["المديريات","Communes"],cercles:["الدوائر","Cercles"],unspecified:["غير محدد","Non précisé"],
  noCercles:["لم تُضف قائمة الدوائر لهذا الإقليم بعد.","La liste des cercles de cette région n'a pas encore été ajoutée."],
  pickRegionFirst:["اختر الإقليم أولاً","Choisissez d'abord la région"],
  map:["الخريطة","Carte"],about:["عن التجمع","À propos"],dash:["متابعة المندوبين","Suivi des délégués"],logs:["سجل التعديلات","Historique"],
@@ -1458,9 +1458,9 @@ Object.assign(S,{
  guideL:["📘 دليل الاستعمال (PDF)","📘 Guide d'utilisation (PDF)"],
  gOrg:["التنظيم","Organisation"],officesS:["{n} في الأقاليم · {b} في بماكو","{n} en régions · {b} à Bamako"],presT:["الرئيس: ","Président : "],allLevels:["كل المستويات","Tous les niveaux"],
  lvNat:["مكتب وطني: الموقع اختياري (عنوان المقر).","Bureau national : localisation facultative (adresse du siège)."],
- lvBko:["في مقاطعة بماكو: اختر المديرية (والحي لمكتب الحي).","District de Bamako : choisissez la direction (et le quartier pour un bureau de quartier)."],
+ lvBko:["في مقاطعة بماكو: اختر المديرية (والحي لمكتب الحي).","District de Bamako : choisissez la commune (et le quartier pour un bureau de quartier)."],
  lvReg:["في الأقاليم: اختر الإقليم ثم الدائرة (والمدينة/القرية لمكتبها).","En région : choisissez la région puis le cercle (et la ville/village)."],
- lvNeedBko:["مكتب المديرية والحي يكون في مقاطعة بماكو","Les bureaux de direction et de quartier sont dans le District de Bamako"],
+ lvNeedBko:["مكتب المديرية والحي يكون في مقاطعة بماكو","Les bureaux communaux et de quartier sont dans le District de Bamako"],
  lvNeedReg:["اختر الإقليم (خارج مقاطعة بماكو) لهذا المستوى","Choisissez une région (hors Bamako) pour ce niveau"],
  quarterL:["الحي","Quartier"],cityL:["المدينة / القرية","Ville / Village"],
  otherC:["أخرى (اكتب الاسم)","Autre (saisir)"],
@@ -1520,7 +1520,7 @@ APP.udel=async uid=>{const u=users.find(z=>z.uid===uid);if(!u||uid===me.uid||isO
   if(!await ask(L(["حذف حساب «{n}» نهائياً من القائمة؟ تبقى السجلات التي أدخلها كما هي. وإن أراد العودة فعليه تسجيل الدخول من جديد ليُطلب منه الانتظار. (للمنع من العودة استعمل «تعليق».)","Supprimer définitivement « {n} » de la liste ? Ses fiches restent. S'il se reconnecte, il redevient « en attente ». (Pour l'empêcher, utilisez « Suspendre ».)"]).replace("{n}",u.name||u.email)))return;
   try{await store.delUser(uid);logAct("delete","users",uid,u.name||"",null);toast(L(["تم حذف الحساب","Compte supprimé"]))}catch(e){toast(errMsg(e))}};
 APP.uregion=async(uid,r)=>{await store.setUser(uid,{region:r,commune:""});toast(t("regionSet"))};
-APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["لم تُحدَّد مديرية: لن يستطيع الكتابة في باماكو","Aucune direction : écriture impossible à Bamako"]))};
+APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["لم تُحدَّد مديرية: لن يستطيع الكتابة في باماكو","Aucune commune : écriture impossible à Bamako"]))};
 
 /* ---------- الخريطة ---------- */
 let mapObj=null,mapLayer=null,mapEpoch=0,mapNearEpoch=0;
@@ -1562,7 +1562,7 @@ function renderMap(){
  '<label class="full" for="nm-query">'+esc(L(["الاسم أو الرقم أو الحي","Nom, numéro ou quartier"]))+'<input id="nm-query" value="'+esc(mapFilters.query)+'" autocomplete="off" placeholder="'+esc(L(["بحث في المؤسسات","Rechercher une institution"]))+'"></label>'+
  mapOptions("nm-category",L(["نوع المؤسسة","Type d’institution"]),ORDER.filter(c=>c!=="duat"),mapFilters.category,co)+
  mapOptions("nm-region",L(["الإقليم / المقاطعة","Région / district"]),uniq([...REGIONS,...rows.map(({x})=>x.region)]),mapFilters.region,tv)+
- mapOptions("nm-commune",L(["المديرية / الدائرة","Direction / cercle"]),uniq(inRegion.map(({x})=>x.commune)),mapFilters.commune,tv)+
+ mapOptions("nm-commune",L(["المديرية / الدائرة","Commune / cercle"]),uniq(inRegion.map(({x})=>x.commune)),mapFilters.commune,tv)+
  mapOptions("nm-quarter",L(["الحي","Quartier"]),uniq(inCommune.map(({x})=>x.quarter)),mapFilters.quarter)+
  (mapAllowPending()?'<label for="nm-status">'+esc(L(["حالة الاعتماد","Validation"]))+'<select id="nm-status"><option value="verified" '+(mapFilters.status==="verified"?"selected":"")+'>'+esc(t("verified"))+'</option><option value="all" '+(mapFilters.status==="all"?"selected":"")+'>'+esc(L(["كل السجلات المسموح بها","Toutes les fiches autorisées"]))+'</option></select></label>':'')+
  '</div><div class="tools"><button class="bs" id="nm-reset">'+esc(L(["إعادة ضبط البحث","Réinitialiser"]))+'</button><button class="bp" id="nm-near">'+esc(t("nearMe"))+'</button></div><div id="nm-count" class="nm-count" role="status"></div></div><div id="nearList"></div><div id="map" aria-label="'+esc(L(["خريطة المؤسسات","Carte des institutions"]))+'"></div><div id="nm-map-message" class="hint" role="status"></div><div id="nm-results"></div>';
@@ -1668,7 +1668,7 @@ function renderImport(){
    <div id="impRes"></div></div>${pasteBox()}${jsonImportBox()}`;
 }
 APP.impCat=c=>{impCat=c;impRows=[];render()};
-const impCols=()=>fieldsOf(impCat).filter(f=>f.t!=="gps").map(f=>f.k==="commune"?(LANG==="fr"?"Direction / Cercle":"المديرية / الدائرة"):L(f.l));
+const impCols=()=>fieldsOf(impCat).filter(f=>f.t!=="gps").map(f=>f.k==="commune"?(LANG==="fr"?"Commune / Cercle":"المديرية / الدائرة"):L(f.l));
 APP.impTpl=()=>dl(`CSM-${impCat}-modele.csv`,"\ufeff"+impCols().join(",")+"\r\n","text/csv;charset=utf-8");
 // تحويل صفوف (رأس العمود ← القيمة) إلى سجلات، يشترك فيه ملف Excel واللصق المباشر
 function impMap(rows,defRegion){
@@ -1676,9 +1676,10 @@ function impMap(rows,defRegion){
   const norm=s=>String(s||"").trim().toLowerCase();
   const regMap={};REGIONS.forEach(r=>{regMap[norm(r)]=r;if(FRV[r])regMap[norm(FRV[r])]=r});["مقاطعة بماكو","باماكو","بماكو","bamako","district de bamako"].forEach(z=>regMap[norm(z)]=BAMAKO);
   const optBack={};Object.entries(FRV).forEach(([ar,fr])=>{optBack[norm(fr)]=ar;optBack[norm(ar)]=ar});
+  DIRECTORATES.forEach(d=>{const fr=FRV[d];if(fr&&fr.startsWith("Commune "))optBack[norm(fr.replace(/^Commune /,"Direction "))]=d});
   let bad=0;const out=[];
   rows.forEach(r=>{const o={};const keys=Object.keys(r);
-    fs.forEach(f=>{const alias=f.k==="commune"?["المديرية / الدائرة","direction / cercle","المديرية","الدائرة","direction","cercle"]:f.priv?["الهاتف","هاتف","phone","téléphone","telephone","tel","رقم الهاتف"]:[];const k=keys.find(h=>norm(h)===norm(f.l[0])||norm(h)===norm(f.l[1])||norm(h)===f.k||alias.includes(norm(h)));if(!k)return;let v=String(r[k]).trim();if(!v)return;
+    fs.forEach(f=>{const alias=f.k==="commune"?["المديرية / الدائرة","commune / cercle","cercle / commune","direction / cercle","cercle / direction","المديرية","الدائرة","commune","direction","cercle"]:f.priv?["الهاتف","هاتف","phone","téléphone","telephone","tel","رقم الهاتف"]:[];const k=keys.find(h=>norm(h)===norm(f.l[0])||norm(h)===norm(f.l[1])||norm(h)===f.k||alias.includes(norm(h)));if(!k)return;let v=String(r[k]).trim();if(!v)return;
       if(f.priv){o.__ph=v;return}
       if(f.t==="num")v=num(v);else if(f.t==="chk")v=v.split(/[\/،,;]/).map(z=>optBack[norm(z)]||z.trim()).filter(Boolean);else if(f.t==="sel")v=f.k==="region"?(regMap[norm(v)]||""):(optBack[norm(v)]||v);
       o[f.k]=v});
@@ -1915,7 +1916,7 @@ APP.structCsv=()=>{
 /* ================= الشجرة التنظيمية والتغطية ================= */
 Object.assign(S,{
  treeV:["🌳 الشجرة التنظيمية","🌳 Arborescence"],listV:["📋 القائمة","📋 Liste"],
- covT:["تغطية المكاتب","Couverture des bureaux"],covR:["{n} من {t} إقليماً","{n} région(s) sur {t}"],covC:["{n} من {t} دائرة","{n} cercle(s) sur {t}"],covD:["{n} من 8 مديريات","{n} direction(s) sur 8"],
+ covT:["تغطية المكاتب","Couverture des bureaux"],covR:["{n} من {t} إقليماً","{n} région(s) sur {t}"],covC:["{n} من {t} دائرة","{n} cercle(s) sur {t}"],covD:["{n} من 8 مديريات","{n} commune(s) sur 8"],
  covMissing:["أقاليم بلا مكتب: ","Régions sans bureau : "],noOffice:["لا مكتب بعد","Pas encore de bureau"]
 });
 let offView=ls.get("csm-offview","list");
@@ -2268,7 +2269,7 @@ APP.renumM=async()=>{if(!isAdmin())return;
     logAct("edit","settings","",`renumber mosques ${ch}/${plan.length}`,null);toast(t("rnDone",{n:fmt(ch)}))}
   catch(e){toast(errMsg(e))}finally{_numBusy=false;render()}};
 function renumBox(){return `<div class="sec"><h2>🔢 ${t("rnT")}</h2><div class="hint">${t("rnHint")}</div><button class="bp" style="margin-top:8px" onclick="APP.renumM()">${t("rnB")}</button></div>`}
-Object.assign(S,{rnT:["إعادة ترقيم المساجد","Renuméroter les mosquées"],rnHint:["رقم 1 دائما لجامع ماغامبا دومبيا (مقر التجمع)، ثم مساجد باماكو من 2 بترتيب المديريات (الأولى فالثانية…)، ثم الأقاليم من 501 بترتيبها (كاي، كوليكورو، سيكاسو، سيغو…)، وداخل كل إقليم حسب الدوائر. المسجد الجديد في باماكو يأخذ الرقم التالي لمساجد باماكو، وفي الأقاليم التالي لمساجد الأقاليم. ويمكن إعادة الترقيم متى شئت.","Numérotation nationale unique : 1 = Mosquée Maghamba Doumbia, puis les directions de Bamako, puis les régions dans l'ordre."],
+Object.assign(S,{rnT:["إعادة ترقيم المساجد","Renuméroter les mosquées"],rnHint:["رقم 1 دائما لجامع ماغامبا دومبيا (مقر التجمع)، ثم مساجد باماكو من 2 بترتيب المديريات (الأولى فالثانية…)، ثم الأقاليم من 501 بترتيبها (كاي، كوليكورو، سيكاسو، سيغو…)، وداخل كل إقليم حسب الدوائر. المسجد الجديد في باماكو يأخذ الرقم التالي لمساجد باماكو، وفي الأقاليم التالي لمساجد الأقاليم. ويمكن إعادة الترقيم متى شئت.","Numérotation nationale unique : 1 = Mosquée Maghamba Doumbia, puis les communes de Bamako, puis les régions dans l'ordre."],
  rnB:["🔢 إعادة الترقيم الآن","🔢 Renuméroter maintenant"],rnQ:["إعادة ترقيم {n} مسجدا؟ ستتغير أرقامها الحالية.","Renuméroter {n} mosquées ?"],rnDone:["✅ أُعيد ترقيم {n} مسجدا","✅ {n} mosquée(s) renumérotée(s)"]});
 
 /* ================= اللصق المباشر =================
@@ -2509,7 +2510,7 @@ function unifyBox(){
   if(isRegAdmin()&&!isAdmin())unR=me.region||"__none"; // مشرف الإقليم: إقليمه فقط
   const vals={};ORDER.forEach(c=>data[c].forEach(x=>{if(unR&&x.region!==unR)return;const v=String(x[unF]||"").trim();if(v)vals[v]=(vals[v]||0)+1}));
   const list=Object.entries(vals).sort((a,b)=>a[0].localeCompare(b[0],"ar"));
-  const lab={city:t("cityL"),quarter:t("quarterL"),commune:L(["الدائرة / المديرية","Cercle / Direction"])};
+  const lab={city:t("cityL"),quarter:t("quarterL"),commune:L(["الدائرة / المديرية","Cercle / Commune"])};
   return `<div class="sec"><h2>🔤 ${t("unT")}</h2><div class="hint">${t("unHint")}</div>
    <div class="fg" style="margin-top:8px"><div><label>${t("unField")}</label><select onchange="APP.unF(this.value)">${Object.entries(lab).map(([k,l])=>`<option value="${k}" ${unF===k?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
    ${isAdmin()?`<div><label>${t("region")}</label><select onchange="APP.unR(this.value)"><option value="">${t("allRegions")}</option>${REGIONS.map(r=>`<option value="${r}" ${unR===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select></div>`:`<div><label>${t("region")}</label><div class="count" style="padding:10px 0">${esc(tv(me.region||"—"))}</div></div>`}</div>
@@ -2524,7 +2525,7 @@ Object.assign(S,{repOff:["مكاتب التجمع حسب المستوى","Bureau
  unField:["الخانة","Champ"],unVal:["الصيغة المكتوبة","Valeur saisie"],unRen:["تصحيح","Corriger"],unQ:["اكتب الصيغة الموحدة بدل «{v}»:","Nouvelle orthographe pour « {v} » :"],unDone:["✅ صُحّح {n} سجلا","✅ {n} fiche(s) corrigée(s)"]});
 
 /* ================= طباعة قوائم المؤسسات حسب المكان والحالة ================= */
-Object.assign(S,{prList:["طباعة","Imprimer"],allDirs:["كل المديريات","Toutes les directions"],allCercles:["كل الدوائر","Tous les cercles"],
+Object.assign(S,{prList:["طباعة","Imprimer"],allDirs:["كل المديريات","Toutes les communes"],allCercles:["كل الدوائر","Tous les cercles"],
  allCities:["كل المدن والقرى","Toutes les villes et villages"],allQuarters:["كل الأحياء","Tous les quartiers"],
  prTitle:["قائمة {c}","Liste : {c}"],prFilt:["التصفية","Filtre"],prAll:["كل مالي","Tout le Mali"],prDate:["تاريخ الطباعة","Imprimé le"],
  prTot:["المجموع: {n} — ✅ موثق {v} · 🕓 قيد المراجعة {p}","Total : {n} — ✅ vérifiées {v} · 🕓 en attente {p}"],
