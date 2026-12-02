@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، وفي باماكو لا بد لكل مشرف ومندوب من مديرية، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الرابع عشر (مسودة للمراجعة) (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، وفي باماكو لا بد لكل مشرف ومندوب من مديرية، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -80,7 +80,8 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 800
         && request.resource.data.get('contact','') is string && request.resource.data.get('contact','').size() <= 80
         && request.resource.data.get('name','') is string && request.resource.data.get('name','').size() <= 160;
-      allow read, update: if isAdmin() || regZone(resource.data);
+      allow read: if isAdmin() || regZone(resource.data);
+      allow update: if isAdmin() || (regZone(resource.data) && regZone(request.resource.data));
       allow delete: if isAdmin();
     }
     // سجل التعديلات: يُكتب ولا يُعدَّل
@@ -123,7 +124,7 @@ service cloud.firestore {
       // أعضاء اللجنة الإدارية يطّلعون على جميع المكاتب
       // المكاتب: المشرف العام ونوابه، ومشرف الإقليم لإقليمه فقط، وأعضاء اللجنة الإدارية اطلاعاً. المندوب محجوب عنها
       allow read: if isAdmin() || regZone(resource.data)
-        || (hasProfile() && me().role in ['viewer','contributor','regadmin'] && me().get('adminCommittee', false) == true);
+        || (ok() && me().role in ['viewer','contributor','regadmin'] && me().get('adminCommittee', false) == true);
       allow create: if (isAdmin() || regZone(request.resource.data))
         && request.resource.data.name is string
         && request.resource.data.status == 'pending';
