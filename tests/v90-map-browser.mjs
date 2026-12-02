@@ -11,7 +11,7 @@ try{
  for(const [label,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1366,height:900}]]){
   const ctx=await browser.newContext({viewport,geolocation:{latitude:12.60,longitude:-8.0},permissions:['geolocation']});
   const page=await ctx.newPage(),errors=[],external=[];
-  page.on('pageerror',e=>{errors.push(String(e));console.error('BROWSER_EXCEPTION '+String(e.stack||e).slice(0,2000))});
+  page.on('pageerror',e=>{errors.push(String(e));console.error('BROWSER_EXCEPTION '+String(e.stack||e).replace(/data:text\/javascript;base64,[A-Za-z0-9+/=]+/g,'[Leaflet]').slice(0,2000))});
   await page.route('**/*',r=>{if(r.request().url().startsWith(url))return r.continue();external.push(r.request().url());return r.abort()});
   let n=0;const check=(name,ok)=>{assert.ok(ok,label+' '+name);n++;console.log('PASS '+label+' '+name)};
   const start=async path=>{await page.goto(url+path);await page.waitForFunction(()=>typeof APP!=='undefined'&&typeof APP.previewRole==='function');const gate=page.locator('.g-go');if(await gate.isVisible()){await gate.click();await page.locator('#gate').waitFor({state:'detached'})}};
@@ -22,6 +22,7 @@ try{
   await start('map-test');await role('admin');await map();
   await page.locator('#map.leaflet-container').waitFor();
   check('actual local Leaflet initialized',await page.locator('#map.leaflet-container').count()===1);
+  check('SVG marker renderer active',await page.locator('#map .leaflet-overlay-pane svg').count()>0);
   check('three verified institutions only',await results().count()===3);
   check('individual and pending records excluded',!(await page.locator('#nm-results').innerText()).match(/شخص تجريبي|مسجد تجريبي ٢/));
   check('missing GPS still listed',await results().filter({hasText:'مدرسة تجريبية'}).getByText('الموقع غير مسجل أو غير صالح',{exact:false}).count()===1);
