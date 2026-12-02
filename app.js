@@ -1205,6 +1205,63 @@ function privateMosqueDecode(v){
  if(v?.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,privateMosqueDecode(x)]));
  throw Error("Invalid private profile value");
 }
+// Private archive format v1: authenticated encryption; no plaintext export.
+const PM_ARCHIVE_KIND="csm-private-mosque";
+const PM_ARCHIVE_ROUNDS=600000,PM_ARCHIVE_MAX=131072;
+const pmArchiveEncoder=new TextEncoder(),pmArchiveDecoder=new TextDecoder("utf-8",{fatal:true});
+const pmArchiveAad=pmArchiveEncoder.encode("csm-private-mosque/v1/PBKDF2-SHA256/600000/AES-256-GCM");
+function pmArchiveExact(v,keys){return !!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))}
+function pmArchiveProfile(d){
+ if(!pmArchiveExact(d,["deputyImam","members"])||!pmArchiveExact(d.members,PRIVATE_MOSQUE_ROLES.map(r=>r[0]))||!PRIVATE_MOSQUE_ROLES.every(([k])=>pmArchiveExact(d.members[k],["name","phone","title"]))||!privateMosqueValidate(d))throw Error("Invalid archive profile");
+ return d;
+}
+function pmArchivePassword(password){if(typeof password!=="string"||[...password].length<16||password.length>512)throw Error("Password length");return password}
+function pmArchiveB64(bytes){return btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(""))}
+function pmArchiveUnb64(s,n,max=n){
+ if(typeof s!=="string"||s.length>Math.ceil(max/3)*4||!/^[A-Za-z0-9+/]+={0,2}$/.test(s)||s.length%4!==0)throw Error("Invalid archive encoding");
+ const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ if(bytes.length<n||bytes.length>max||pmArchiveB64(bytes)!==s)throw Error("Invalid archive length");
+ return bytes;
+}
+async function pmArchiveKey(password,salt){
+ pmArchivePassword(password);
+ if(!globalThis.crypto?.subtle)throw Error("Secure browser required");
+ const raw=pmArchiveEncoder.encode(password);
+ try{
+  const material=await crypto.subtle.importKey("raw",raw,"PBKDF2",false,["deriveKey"]);
+  return await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:PM_ARCHIVE_ROUNDS,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+ }finally{raw.fill(0)}
+}
+function pmArchiveIdentity(project,id){
+ if(typeof project!=="string"||!project||project.length>200||typeof id!=="string"||!id||id.length>1500||id.includes("/"))throw Error("Invalid archive identity");
+ return {project,id};
+}
+async function pmArchiveEncrypt(project,id,profile,password){
+ pmArchiveIdentity(project,id);pmArchiveProfile(profile);pmArchivePassword(password);
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await pmArchiveKey(password,salt);
+ const payload=pmArchiveEncoder.encode(JSON.stringify({project,id,at:new Date().toISOString(),profile}));
+ try{
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:pmArchiveAad,tagLength:128},key,payload);
+  const archive=JSON.stringify({kind:PM_ARCHIVE_KIND,version:1,kdf:"PBKDF2-SHA256",rounds:PM_ARCHIVE_ROUNDS,cipher:"AES-256-GCM",salt:pmArchiveB64(salt),iv:pmArchiveB64(iv),ciphertext:pmArchiveB64(new Uint8Array(encrypted))});
+  if(archive.length>PM_ARCHIVE_MAX)throw Error("Archive too large");return archive;
+ }finally{payload.fill(0)}
+}
+async function pmArchiveDecrypt(text,password,project,id){
+ pmArchiveIdentity(project,id);pmArchivePassword(password);
+ if(typeof text!=="string"||text.length>PM_ARCHIVE_MAX)throw Error("Archive too large");
+ const a=JSON.parse(text);
+ if(!pmArchiveExact(a,["kind","version","kdf","rounds","cipher","salt","iv","ciphertext"])||a.kind!==PM_ARCHIVE_KIND||a.version!==1||a.kdf!=="PBKDF2-SHA256"||a.rounds!==PM_ARCHIVE_ROUNDS||a.cipher!=="AES-256-GCM")throw Error("Invalid archive format");
+ const salt=pmArchiveUnb64(a.salt,16),iv=pmArchiveUnb64(a.iv,12),ciphertext=pmArchiveUnb64(a.ciphertext,17,98304);
+ const key=await pmArchiveKey(password,salt);
+ const plain=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:pmArchiveAad,tagLength:128},key,ciphertext));
+ try{
+  const p=JSON.parse(pmArchiveDecoder.decode(plain));
+  if(!pmArchiveExact(p,["project","id","at","profile"])||p.project!==project||p.id!==id||typeof p.at!=="string"||!Number.isFinite(Date.parse(p.at)))throw Error("Archive identity mismatch");
+  return pmArchiveProfile(p.profile);
+ }finally{plain.fill(0)}
+}
+
 const privateMosqueAllowed=()=>isAdmin()&&(DEMO||MOSQUE_ADMIN_ENABLED);
 let privateMosqueEpoch=0;
 function closePrivateMosque(){
@@ -1231,15 +1288,58 @@ APP.privateMosque=async id=>{
   const field=(k,l,v,n,type="text")=>'<div class="full"><label for="pm_'+k+'">'+esc(L(l))+'</label><input id="pm_'+k+'" type="'+type+'" maxlength="'+n+'" autocomplete="off" value="'+esc(v)+'"></div>';
   const rows=PRIVATE_MOSQUE_ROLES.map(([k,ar,fr])=>'<details class="more"><summary>'+esc(L([ar,fr]))+'</summary><div class="fg">'+(k.startsWith("other")?field(k+"_title",["المسؤولية","Fonction"],d.members[k].title,100):"")+field(k+"_name",["الاسم","Nom"],d.members[k].name,160)+field(k+"_phone",["الهاتف الخاص","Téléphone privé"],d.members[k].phone,40,"tel")+'</div></details>').join("");
   $("#dbody").innerHTML='<form id="pm_form" autocomplete="off"><div class="db"><p class="hint">'+esc(L(["خاص بالأمين الإداري. لا تُنشر هذه البيانات في الدليل العام. جميع الحقول اختيارية.","Réservé à l’administrateur général. Ces informations ne sont pas publiques. Tous les champs sont facultatifs."]))+'</p><div class="fg">'+field("deputy",["نائب الإمام","Imam adjoint"],d.deputyImam,160)+'</div><h4>'+esc(L(["لجنة إدارة المسجد","Comité de gestion de la mosquée"]))+'</h4>'+rows+'<div class="err" id="pm_error"></div></div><div class="df"><button class="bp" type="submit">'+esc(t("save"))+'</button><button class="bs" type="button" id="pm_cancel">'+esc(t("cancel"))+'</button></div></form>';
+  // Manual, per-mosque encrypted backup; restore only when no profile exists.
+  let busy=false;
+  const project=DEMO?"demo-csm-private-v88":firebaseConfig.projectId;
+  const archive=document.createElement("details");archive.className="more";
+  archive.innerHTML='<summary>🔐 '+esc(L(["النسخ الاحتياطي المشفّر","Sauvegarde chiffrée"]))+'</summary><p class="hint">'+esc(L(["تُنسخ البيانات المحفوظة فقط. احفظ كلمة المرور في مكان آمن؛ لا يمكن استعادتها. الاستعادة متاحة لنفس المسجد إذا لم يكن له ملف إداري موجود.","Seules les données déjà enregistrées sont sauvegardées. Conservez le mot de passe en lieu sûr : il est irrécupérable. La restauration est réservée à la même mosquée sans dossier existant."]))+'</p><div class="fg"><div class="full"><label for="pm_archive_password">'+esc(L(["كلمة مرور النسخة (١٦ حرفًا على الأقل)","Mot de passe de sauvegarde (16 caractères minimum)"]))+'</label><input id="pm_archive_password" type="password" autocomplete="new-password" maxlength="512"></div><div class="full"><label for="pm_archive_confirm">'+esc(L(["تأكيد كلمة المرور (عند التصدير)","Confirmer le mot de passe (export)"]))+'</label><input id="pm_archive_confirm" type="password" autocomplete="new-password" maxlength="512"></div><div class="full"><button type="button" class="bs" id="pm_archive_export" '+(saved.revision===0?"disabled":"")+'>⬇ '+esc(L(["تحميل نسخة مشفّرة","Télécharger une sauvegarde chiffrée"]))+'</button></div><div class="full"><label for="pm_archive_file">'+esc(L(["ملف النسخة المشفّرة","Fichier de sauvegarde chiffrée"]))+'</label><input type="file" id="pm_archive_file" accept=".json,application/json" '+(saved.revision!==0?"disabled":"")+'></div><div class="full"><button type="button" class="bs" id="pm_archive_import" '+(saved.revision!==0?"disabled":"")+'>↺ '+esc(L(["استعادة ملف مفقود","Restaurer un dossier manquant"]))+'</button></div><div class="err full" id="pm_archive_error"></div></div>';
+  $("#pm_form .db").appendChild(archive);
+  archive.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("input"))e.preventDefault()});
+  const archiveButtons=()=>[...$("#pm_form").querySelectorAll('button[type="submit"],#pm_archive_export,#pm_archive_import')];
+  const clearSecrets=()=>{if(!active())return;$("#pm_archive_password").value="";$("#pm_archive_confirm").value="";$("#pm_archive_file").value=""};
+  const runArchive=async importing=>{
+   if(!active()||busy)return;
+   let password=$("#pm_archive_password").value;
+   const confirmation=$("#pm_archive_confirm").value, file=$("#pm_archive_file").files?.[0];
+   const fail=m=>{$("#pm_archive_error").textContent=L(m)};
+   const buttons=archiveButtons(),previous=buttons.map(b=>b.disabled);
+   busy=true;buttons.forEach(b=>b.disabled=true);$("#pm_archive_error").textContent="";
+   try{
+    pmArchivePassword(password);
+    if(!importing&&password!==confirmation)throw Error("Password confirmation");
+    if(importing){
+     if(!file||file.size>PM_ARCHIVE_MAX)throw Error("Invalid archive file");
+     const profile=await pmArchiveDecrypt(await file.text(),password,project,id);
+     if(!active())return;
+     const latest=await store.getMosqueAdmin(id);
+     if(!active())return;
+     if(latest.revision!==0){fail(["يوجد ملف إداري بالفعل؛ لم تُكتب أي بيانات فوقه.","Un dossier existe déjà ; aucune donnée écrasée."]);return}
+     await store.saveMosqueAdmin(id,profile,latest);
+     if(active()){clearSecrets();closePrivateMosque();APP.detail("mosques",id);toast(L(["تمت استعادة الملف الإداري.","Dossier administratif restauré."]))}
+    }else{
+     const latest=await store.getMosqueAdmin(id);
+     if(!active())return;
+     if(latest.revision<1)throw Error("No saved profile");
+     const encrypted=await pmArchiveEncrypt(project,id,privateMosqueNormalize(latest.data),password);
+     if(!active())return;
+     dl("CSM-prive-"+new Date().toISOString().slice(0,10)+".csm-private.json",encrypted,"application/json");
+     toast(L(["تم إعداد النسخة المشفّرة للتنزيل.","Sauvegarde chiffrée prête au téléchargement."]));
+    }
+   }catch(err){if(active())fail(["تعذرت العملية. تحقق من كلمة المرور والملف والاتصال، ثم حاول مرة أخرى.","Opération impossible. Vérifiez le mot de passe, le fichier et la connexion, puis réessayez."])}
+   finally{password="";if(active()){clearSecrets();busy=false;buttons.forEach((b,i)=>b.disabled=previous[i])}}
+  };
+  $("#pm_archive_export").onclick=()=>runArchive(false);
+  $("#pm_archive_import").onclick=()=>runArchive(true);
+
   $("#pm_cancel").onclick=()=>{closePrivateMosque();APP.detail("mosques",id)};
   $("#pm_form").onsubmit=async e=>{
-   e.preventDefault();if(!active())return;
+   e.preventDefault();if(!active()||busy)return;
    const next=privateMosqueNormalize();next.deputyImam=$("#pm_deputy").value.trim();
    for(const [k] of PRIVATE_MOSQUE_ROLES){next.members[k].name=$("#pm_"+k+"_name").value.trim();next.members[k].phone=$("#pm_"+k+"_phone").value.trim();next.members[k].title=$("#pm_"+k+"_title")?.value.trim()||""}
    if(!privateMosqueValidate(next)){$("#pm_error").textContent=L(["تحقق من طول الحقول.","Vérifiez la longueur des champs."]);return}
-   const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
+   const btn=e.target.querySelector('button[type="submit"]');busy=true;btn.disabled=true;
    try{await store.saveMosqueAdmin(id,next,saved);if(active()){closePrivateMosque();APP.detail("mosques",id);toast(t("saved"))}}
-   catch(err){if(active()){$("#pm_error").textContent=L(["تعذر الحفظ. أعد فتح الملف للتحقق من آخر نسخة، ثم حاول مجددًا.","Enregistrement impossible. Rouvrez le dossier pour vérifier la dernière version, puis réessayez."]);btn.disabled=false}}
+   catch(err){if(active()){$("#pm_error").textContent=L(["تعذر الحفظ. أعد فتح الملف للتحقق من آخر نسخة، ثم حاول مجددًا.","Enregistrement impossible. Rouvrez le dossier pour vérifier la dernière version, puis réessayez."]);btn.disabled=false;busy=false}}
   };
  }catch(err){if(active())$("#dbody").innerHTML='<div class="db"><p>'+esc(L(["تعذر تحميل الملف الخاص. تحقق من اتصالك وصلاحيتك.","Impossible de charger le dossier privé. Vérifiez votre connexion et vos droits."]))+'</p></div>'}
 };
