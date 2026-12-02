@@ -1,5 +1,5 @@
 // Service worker: يجلب أحدث نسخة أولاً متى توفّر الإنترنت، ويستعمل النسخة المحفوظة دون اتصال
-const VERSION = "csm-v85";
+const VERSION = "csm-v87";
 const SHELL = [
   "./", "./index.html", "./app.js", "./firebase-config.js", "./manifest.webmanifest",
   "./logo.png","./mali-flag.svg","./lib/qrcode.js", "./mosque.jpg", "./gate.jpg",
@@ -12,7 +12,7 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^csm-v[0-9]+$/.test(k) && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
@@ -21,13 +21,17 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
   if (!same && !RUNTIME_HOSTS.includes(url.hostname)) return;
+  if (same && !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (same && url.pathname.endsWith("/version.json")) return; // فحص الإصدار يذهب للشبكة دائماً
   if (same) {
     // ملفات التطبيق: الشبكة أولاً (تصل التحديثات فوراً)، ثم المحفوظ عند انقطاع الاتصال
     e.respondWith(fetch(req, { cache: "no-cache" }).then(res => {
       if (res && res.ok) { const cp = res.clone(); caches.open(VERSION).then(c => c.put(req, cp)); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(h => h || (req.mode === "navigate" ? caches.match("./index.html") : undefined))));
+    }).catch(async () => {
+      const cache = await caches.open(VERSION);
+      return (await cache.match(req, {ignoreSearch:true})) || (req.mode === "navigate" ? (await cache.match("./index.html")) || Response.error() : Response.error());
+    }));
     return;
   }
   // المكتبات الخارجية: المحفوظ أولاً
