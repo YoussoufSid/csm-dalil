@@ -58,7 +58,7 @@ try{
   await openDetails('#pm_archive_file');
   const setFile=()=>page.locator('#pm_archive_file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:bytes});
   await setFile();await page.locator('#pm_archive_password').fill('incorrect demo archive password');await page.locator('#pm_archive_import').click();
-  await page.waitForFunction(()=>document.querySelector('#pm_archive_error')?.textContent.length>0);check('wrong password rejected',await page.locator('#pm_deputy').inputValue()==='');
+  await page.locator('#pm_archive_error:not(:empty)').waitFor({state:'visible'});check('wrong password rejected',await page.locator('#pm_deputy').inputValue()==='');
   await setFile();await page.locator('#pm_archive_password').fill(pw);await page.locator('#pm_archive_import').click();
   await page.locator('#privateMosqueOpen').click();await page.locator('#pm_form').waitFor();check('encrypted restore',await page.locator('#pm_deputy').inputValue()==='Fictional deputy '+label);
   await close();await page.evaluate(()=>APP.lang());check('French interface',await page.locator('html').getAttribute('lang')==='fr');
