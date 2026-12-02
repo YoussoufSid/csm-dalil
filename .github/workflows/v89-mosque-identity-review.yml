@@ -26,6 +26,8 @@ jobs:
           node tests/v88-mosque-form.cjs
           node tests/v88-private-archive.cjs
           node tests/v89-mosque-identity.cjs
+          npm install --no-save --ignore-scripts --no-audit --no-fund jsqr@1.4.0
+          node tests/v89-public-mosque.cjs
   emulator:
     if: github.ref == 'refs/heads/feature/v89-mosque-identity' || (github.event_name == 'pull_request' && github.head_ref == 'feature/v89-mosque-identity' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
