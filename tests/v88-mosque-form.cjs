@@ -22,4 +22,18 @@ check('group all optional fields once',()=>{const fields=['name','operatingStatu
 check('no private committee fields in public form',()=>{const start=app.indexOf(' mosques:{'),end=app.indexOf(' schools:{',start);assert.ok(start>=0&&end>start);assert.ok(!/committee|deputyImam|memberPhone/.test(app.slice(start,end)))});
 for(const v of ['En activité','En construction','Temporairement fermé','Définitivement fermé','Cours religieux','Cercles de mémorisation du Coran','Conférences et séminaires','Sessions de formation','Activités sociales','Bibliothèque rattachée à la mosquée','"مدرسة":"École"','"مركز تحفيظ":"Centre coranique"'])check('translation '+v,()=>assert.ok(app.includes(v)));
 check('unknown status not invented',()=>assert.ok(app.includes('["operatingStatus","mosqueActivities","mosqueAffiliations"].includes(f.k)')));
+const privateStart=app.indexOf('const PRIVATE_MOSQUE_ROLES='),privateEnd=app.indexOf('const privateMosqueAllowed=',privateStart);
+const pm=new Function(app.slice(privateStart,privateEnd)+';return {privateMosqueNormalize,privateMosqueValidate,privateMosqueEncode,privateMosqueDecode}')();
+check('eight private role slots',()=>assert.equal(Object.keys(pm.privateMosqueNormalize().members).length,8));
+check('blank private profile valid',()=>assert.ok(pm.privateMosqueValidate(pm.privateMosqueNormalize())));
+check('private names bounded',()=>{const d=pm.privateMosqueNormalize();d.deputyImam='x'.repeat(161);assert.equal(pm.privateMosqueValidate(d),false)});
+check('private phones bounded',()=>{const d=pm.privateMosqueNormalize();d.members.president.phone='0'.repeat(41);assert.equal(pm.privateMosqueValidate(d),false)});
+check('custom titles bounded',()=>{const d=pm.privateMosqueNormalize();d.members.other1.title='x'.repeat(101);assert.equal(pm.privateMosqueValidate(d),false)});
+check('REST encoding preserves profile',()=>{const d={...pm.privateMosqueNormalize(),revision:1};d.members.president.name='Synthetic';assert.deepEqual(pm.privateMosqueDecode(pm.privateMosqueEncode(d)),d)});
+check('private collection separated',()=>assert.ok(app.includes('/documents/mosque_admin/')));
+check('private REST browser cache disabled',()=>assert.ok(app.includes('cache:"no-store",credentials:"omit"')));
+check('private REST revision precondition',()=>assert.ok(app.includes('currentDocument.updateTime')&&app.includes('currentDocument.exists')));
+check('private feature disabled in real mode',()=>assert.ok(app.includes('const MOSQUE_ADMIN_ENABLED = false;')));
+check('private DOM cleared on session changes',()=>assert.ok(app.includes('const closePrivateView=()=>{closePrivateMosque();')&&app.includes('$("#dbody").replaceChildren()')));
+check('private demo memory only',()=>assert.ok(app.includes('const demoPrivateMosques=new Map()')));
 console.log(count+' mosque form checks passed');
