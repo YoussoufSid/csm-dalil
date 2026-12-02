@@ -30,6 +30,7 @@ jobs:
           node tests/v89-public-mosque.cjs
           node tests/v90-national-map.cjs
           node tests/v91-admin-dashboard.cjs
+          node tests/v91-public-update.cjs
   emulator:
     if: github.ref == 'refs/heads/feature/v91-admin-dashboard' || (github.event_name == 'pull_request' && github.head_ref == 'feature/v91-admin-dashboard' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
