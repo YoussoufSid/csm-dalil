@@ -978,15 +978,15 @@ const dlg=$("#dlg");$("#dx").onclick=()=>dlg.close();
 function communesFor(region){const s=new Set(officialCommunes(region));allRows().forEach(({x})=>{if(x.commune&&(!region||x.region===region))s.add(x.commune)});return [...s].sort((a,b)=>a.localeCompare(b))}
 function inputFor(f,v,ctx){
   const id="f_"+f.k,req=f.req?"required":"";
-  if(f.t==="sel")return `<select id="${id}" ${req}><option value="">${t("choose")}</option>${((f.k==="region"&&!ctx.editing&&!isAdmin()&&me.region)?[me.region]:f.o).map(o=>`<option value="${esc(o)}" ${v===o?"selected":""}>${esc(tv(o))}</option>`).join("")}</select>`;
-  if(f.t==="chk")return `<div class="chk" id="${id}">${f.o.map(o=>`<label><input type="checkbox" value="${esc(o)}" ${(v||[]).includes(o)?"checked":""}>${esc(tv(o))}</label>`).join("")}</div>`;
+  if(f.t==="sel"){const options=(f.k==="region"&&!ctx.editing&&!isAdmin()&&me.region)?[me.region]:f.o;const legacy=ctx.category==="mosques"&&ctx.editing&&typeof v==="string"&&v&&!options.includes(v)?[v]:[];return `<select id="${id}" ${req}><option value="">${ctx.category==="mosques"&&!f.req?L(["غير معلوم","Non renseigné"]):t("choose")}</option>${[...options,...legacy].map(o=>`<option value="${esc(o)}" ${v===o?"selected":""}>${esc(tv(o))}</option>`).join("")}</select>`;}
+  if(f.t==="chk"){const options=ctx.category==="mosques"&&ctx.editing&&Array.isArray(v)?[...new Set([...f.o,...v.filter(x=>typeof x==="string")])]:f.o;return `<div class="chk" id="${id}">${options.map(o=>`<label><input type="checkbox" value="${esc(o)}" ${(v||[]).includes(o)?"checked":""}>${esc(tv(o))}</label>`).join("")}</div>`;}
   if(f.t==="area")return `<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
   if(f.t==="time")return `<input id="${id}" type="time" value="${esc(v)}" dir="ltr">`;
   if(f.t==="link"){const names=[...new Set([...data.mosques,...data.assoc].map(x=>x.name))].sort();return `<input id="${id}" list="dl_${f.k}" value="${esc(v)}" autocomplete="off"><datalist id="dl_${f.k}">${names.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`}
   if(f.t==="dl")return communeInput(ctx.region,v);
   if(f.k==="quarter")return quarterInput(ctx.region,v);
   if(f.t==="gps")return `<div class="row"><input id="${id}" dir="ltr" placeholder="12.6392, -8.0029" value="${esc(v)}"><button type="button" class="bg" onclick="APP.locate()">${t("gpsBtn")}</button></div><div class="hint" id="gpsh">${t("gpsHint")}</div>`;
-  if(f.t==="tel"){const hidden=ctx.editing&&!isAdmin();return `<input id="${id}" type="tel" dir="ltr" value="${esc(v)}" placeholder="${hidden?t("phoneHidden"):""}"><div class="hint">${t("phoneHint")}</div>`}
+  if(f.t==="tel"){const hidden=ctx.editing&&!isAdmin();return `<input id="${id}" type="tel" dir="ltr" value="${esc(v)}" placeholder="${hidden?t("phoneHidden"):""}"><div class="hint">${ctx.category==="mosques"?L(["رقم إداري خاص؛ لا يظهر للزائر. يطّلع عليه المشرف العام فقط.","Contact administratif privé, non visible aux visiteurs. Lecture réservée à l’administrateur général."]):t("phoneHint")}</div>`}
   const mic=!f.t&&SR&&f.k!=="name_fr"?`<button type="button" class="micb" title="${t("voice")}" onclick="APP.voice('${id}',this)">🎤</button>`:"";
   const ph=f.ph?`placeholder="${esc(L(f.ph))}"`:"";
   return mic?`<div class="row"><input id="${id}" value="${esc(v)}" ${ph} ${req}>${mic}</div>`:`<input id="${id}" ${f.t==="num"?'type="number" min="0" inputmode="numeric"':""} value="${esc(v)}" ${ph} ${req}>`;
@@ -999,6 +999,38 @@ APP.locate=()=>{
 };
 function parseGps(s){const m=String(s||"").match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
 
+// Mosque form: retain the stored record and change only the edited fields.
+const MOSQUE_BASIC=["name","region","commune","city","quarter","kind"];
+const mosqueEssential=f=>!!f.req||MOSQUE_BASIC.includes(f.k);
+const mosqueDraftKey=uid=>"csm-mosque-draft-v88-"+uid;
+function mosqueRaw(f,el){
+  if(f.t==="chk")return [...el.querySelectorAll("input:checked")].map(i=>i.value);
+  return el.value.trim();
+}
+function mosqueChanged(initial,current){return JSON.stringify(initial)!==JSON.stringify(current)}
+function mosqueBase(record){
+  const {id,phone,...saved}=record||{};
+  return saved;
+}
+function mosqueValidation(key,value,year=new Date().getFullYear()){
+  if(value===""||value==null)return null;
+  if(key==="name"&&value.length>200)return "name";
+  if(key==="capacity"&&(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)<1))return "capacity";
+  if(key==="founded"&&(!/^\d{1,4}$/.test(value)||Number(value)<1||Number(value)>year))return "founded";
+  if(key==="gps"){
+    const m=String(value).trim().match(/^(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if(!m||Math.abs(Number(m[1]))>90||Math.abs(Number(m[2]))>180)return "gps";
+  }
+  return null;
+}
+function mosqueReviewState(o,mayVerify){
+  if(!mayVerify){
+    o.status="pending";
+    delete o.verifiedBy;delete o.verifiedByName;delete o.verifiedAt;
+  }
+  return o;
+}
+
 APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.region===BAMAKO&&!me.commune)))){toast(t("adminOnly"));return}
   if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id===id)):canAddOffice())){toast(t("offRO"));return}
   const x=id?data[c].find(r=>r.id===id):{};
@@ -1010,14 +1042,14 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
   if(!id&&c!=="offices"&&c!=="duat"&&!isAdmin()&&me.region&&vals.region!==me.region){vals.region=me.region;vals.commune="";vals.quarter="";vals.city=""}
   // مشرف/مندوب مخصّص لمديرية: المديرية مثبّتة في كل سجل جديد
   if(!id&&!isAdmin()&&me.commune&&me.region===BAMAKO){vals.region=BAMAKO;vals.commune=me.commune}
-  const ctx={editing:!!id,region:vals.region};
+  const ctx={editing:!!id,region:vals.region,category:c};
   const fs=fieldsOf(c);
   const sect=k=>k==="region"&&c!=="duat"?`<h4>📍 ${t("secLoc")}</h4>`:k===CATS[c].fields[1].k?`<h4>📝 ${t("secData")}</h4>`:k==="phone"?`<h4>☎️ ${t("secContact")}</h4>`:"";
   const ESS=["name","name_fr","region","commune","city","quarter","landmark","gps",CATS[c].fields[1].k,...[]];
-  const isEss=f=>f.req||(ESS.includes(f.k)&&!(f.k==="name_fr"&&me.role==="contributor")); // المندوب: الاسم الفرنسي ضمن «المزيد»
+  const isEss=f=>c==="mosques"?mosqueEssential(f):f.req||(ESS.includes(f.k)&&!(f.k==="name_fr"&&me.role==="contributor")); // المندوب: الاسم الفرنسي ضمن «المزيد»
   const fld=f=>(isEss(f)?sect(f.k):(f.k==="phone"?sect(f.k):""))+`<div class="${f.full||f.t==="gps"?"full":""}" id="w_${f.k}"><label id="l_${f.k}">${L(flab(f,vals))}${f.req?" <b>*</b>":""}</label>${inputFor(f,vals[f.k],ctx)}</div>`;
-  $("#dt").textContent=CATS[c].ic+" "+(id?t("editT"):t("addT"))+co(c);
-  $("#dbody").innerHTML=`<form id="frm" novalidate><div class="db">${last&&last.region?`<div class="hint" style="margin-bottom:8px">↺ ${t("lastUsed")}</div>`:""}<div class="fg">${fs.filter(isEss).map(fld).join("")}</div><details class="more" ${id?"open":""}><summary>➕ ${t("more")}</summary><div class="fg">${fs.filter(f=>!isEss(f)).map(fld).join("")}</div></details>
+  $("#dt").textContent=c==="mosques"?"🕌 "+(id?L(["تعديل بيانات المسجد","Modifier la mosquée"]):L(["تسجيل مسجد","Enregistrer une mosquée"])):CATS[c].ic+" "+(id?t("editT"):t("addT"))+co(c);
+  $("#dbody").innerHTML=`<form id="frm" novalidate><div class="db">${last&&last.region?`<div class="hint" style="margin-bottom:8px">↺ ${t("lastUsed")}</div>`:""}${c==="mosques"?`<div class="hint">${L(["ابدأ باسم المسجد وموقعه. النجمة تعني حقلًا إلزاميًا؛ استكمل التفاصيل عند توفرها.","Commencez par le nom et le lieu. L’astérisque indique un champ obligatoire ; complétez les détails lorsqu’ils sont connus."])}</div><h4>${L(["البيانات الأساسية","Informations essentielles"])}</h4>`:""}<div class="fg">${fs.filter(isEss).map(fld).join("")}</div><details class="more" ${id?"open":""}><summary>➕ ${c==="mosques"?L(["التفاصيل الإضافية (اختياري)","Informations complémentaires (facultatif)"]):t("more")}</summary><div class="fg">${fs.filter(f=>!isEss(f)).map(fld).join("")}</div></details>
    ${c==="offices"?structEditor(x.struct):""}
    ${c==="duat"||c==="offices"?"":`<div class="fg"><h4>📷 ${t("photo")}</h4><div class="full"><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="bp filebtn" style="flex:1;text-align:center;cursor:pointer">📷 ${L(["التقاط صورة","Prendre une photo"])}<input type="file" id="f_photo_cam" accept="image/*" capture="environment" hidden></label><label class="bs filebtn" style="flex:1;text-align:center;cursor:pointer">🖼️ ${L(["اختيار ملف","Choisir un fichier"])}<input type="file" id="f_photo" accept="image/*" hidden></label></div><div class="hint">${t("photoHint")}</div><img id="ph_prev" class="phprev" hidden alt=""></div></div>`}
    ${id&&!canVerify(x)&&x.status==="verified"?`<div class="hint">${t("reVerify")}</div>`:""}<div class="err" id="ferr"></div></div>
@@ -1037,13 +1069,20 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
   let photoData=null;
   ["#f_photo","#f_photo_cam"].forEach(sel=>{if($(sel))$(sel).onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photoData=await compressImage(f);const im=$("#ph_prev");im.src=photoData;im.hidden=false}catch(err){toast(t("photoErr"))}}});
   if(id&&x.hasPhoto)store.getPhoto(pkey(c,id)).then(d=>{if(okImg(d)&&!photoData){const im=$("#ph_prev");if(im){im.src=okImg(d);im.hidden=false}}});
+  const mosqueInitial=c==="mosques"?Object.fromEntries(fs.map(f=>[f.k,$("#f_"+f.k)?mosqueRaw(f,$("#f_"+f.k)):null])):null;
   $("#frm").onsubmit=async e=>{
     e.preventDefault();
     const again=e.submitter&&e.submitter.value==="again";
-    const o={};let phone="";
+    const o=c==="mosques"&&id?mosqueBase(x):{};let phone="";
     document.querySelectorAll(".fg .bad").forEach(n=>n.classList.remove("bad"));
     for(const f of fs){
       const el=$("#f_"+f.k);if(!el)continue;let v;
+      if(c==="mosques"){
+        const rawValue=mosqueRaw(f,el),changed=!id||mosqueChanged(mosqueInitial[f.k],rawValue);
+        if(f.req&&!rawValue){$("#ferr").textContent=t("fill")+L(f.l);$("#w_"+f.k).classList.add("bad");el.focus();return}
+        if(changed){const invalid=mosqueValidation(f.k,rawValue);if(invalid){const messages={name:["اسم المسجد لا يتجاوز ٢٠٠ حرف.","Le nom ne doit pas dépasser 200 caractères."],capacity:["السعة عدد صحيح موجب أو تُترك فارغة.","La capacité doit être un entier positif ou rester vide."],founded:["أدخل سنة تأسيس صحيحة أو اتركها فارغة.","Saisissez une année valide ou laissez vide."],gps:["أدخل إحداثيين صحيحين: خط العرض ثم خط الطول.","Saisissez deux coordonnées valides : latitude puis longitude."]};$("#ferr").textContent=L(messages[invalid]);const more=el.closest("details");if(more)more.open=true;$("#w_"+f.k).classList.add("bad");el.focus();return}}
+        if(!changed&&!f.priv)continue;
+      }
       if(f.t==="chk")v=[...el.querySelectorAll("input:checked")].map(i=>i.value);
       else if(f.t==="num")v=el.value===""?null:num(el.value);
       else v=el.value.trim();
@@ -1051,7 +1090,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
       if(f.t==="gps"&&v&&!parseGps(v)){$("#ferr").textContent=t("gpsBad");$("#w_gps").classList.add("bad");return}
       if(f.priv)phone=v;else o[f.k]=v;
     }
-    delete o.arrond; // أُلغي «القسم الإداري» في الإصدار 32
+    if(c!=="mosques"||!id)delete o.arrond; // Preserve historical mosque fields when editing.
     if(c==="offices"){const v=o.level,bad=(k,m)=>{$("#ferr").textContent=m;const w=$("#w_"+k);if(w)w.classList.add("bad");return true};
       if(!isAdmin()&&o.region!==me.region&&bad("region",t("offSave")))return;
       if(LV_BKO.includes(v)&&o.region!==BAMAKO&&bad("region",t("lvNeedBko")))return;
@@ -1060,7 +1099,9 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
       if(v==="مكتب حي"&&!o.quarter&&bad("quarter",t("fill")+t("quarterL")))return;
       if(v==="مكتب مدينة / قرية"&&!o.city&&bad("city",t("fill")+t("cityL")))return}
     if(c==="offices"){o.struct=structCollect()||{};o.president=(o.struct.pres&&o.struct.pres.n)||"";o.people=structCount(o.struct)}
-    if(o.region===BAMAKO)o.city="";
+    if(o.region===BAMAKO&&(c!=="mosques"||!id||o.region!==x.region))o.city="";
+    if(c==="mosques"&&!isAdmin()&&(!canWrite()||!zoneOk(o))){$("#ferr").textContent=L(["الموقع خارج نطاق صلاحيتك.","Localisation hors de votre périmètre."]);return}
+    if(c==="mosques"&&id){const latest=data[c].find(r=>r.id===id);if(!latest||!canEditRec(latest)||latest.updatedAt!==x.updatedAt){$("#ferr").textContent=L(["تغير السجل؛ أغلق النموذج وافتحه من جديد.","La fiche a changé ; fermez puis rouvrez le formulaire."]);return}}
     const nn=s=>nz(String(s||"").replace(/\s+/g," ")),dup=data[c].find(r=>r.id!==id&&r.region===o.region&&nn(r.name)===nn(o.name)&&(!r.quarter&&!o.quarter||nn(r.quarter)===nn(o.quarter))&&(!r.city&&!o.city||nn(r.city)===nn(o.city)));
     if(dup&&!e.target.dataset.ok){$("#ferr").textContent=t("dup");e.target.dataset.ok=1;return}
     const now=new Date().toISOString();
@@ -1068,6 +1109,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
     Object.assign(o,{createdAt:x.createdAt||now,updatedAt:now,createdBy:x.createdBy||me.uid,createdByName:x.createdByName||me.name,updatedBy:me.uid,updatedByName:me.name});
     if(id&&canVerify(x)){o.status=x.status||"pending";if(x.verifiedBy){o.verifiedBy=x.verifiedBy;o.verifiedByName=x.verifiedByName||"";o.verifiedAt=x.verifiedAt}}
     else o.status="pending";
+    if(c==="mosques")mosqueReviewState(o,!!id&&canVerify(x));
     if(photoData||x.hasPhoto)o.hasPhoto=true;
     if(me.commune&&me.region===BAMAKO&&!isAdmin()){o.region=BAMAKO;o.commune=me.commune}
     const nid=id||newId();
@@ -1077,7 +1119,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
       logAct(id?"edit":"add",c,nid,o.name,id?x:null);
       ls.set("csm-lastloc",{region:o.region,commune:o.commune,quarter:o.quarter});
       toast(navigator.onLine?t("saved"):t("savedOffline"));
-      if(!id)ls.set("csm-draft-"+c,null);if(again)APP.form(c);else dlg.close();
+      if(!id)ls.set(c==="mosques"?mosqueDraftKey(me.uid):"csm-draft-"+c,null);if(again)APP.form(c);else dlg.close();
     }catch(err){$("#ferr").textContent=errMsg(err)}
   };
   if(!dlg.open)dlg.showModal();
@@ -2077,13 +2119,13 @@ function renderBnav(){const el=$("#bnav");if(!el||!me)return;
 // إغلاق القائمة الجانبية عند اختيار صفحة على الهاتف
 addEventListener("hashchange",()=>document.body.classList.remove("open"));
 // مسودة تلقائية لنموذج الإضافة: لا يضيع ما كُتب إذا انقطع الاتصال أو أُغلق النموذج خطأً
-{const _form=APP.form;APP.form=(c,id)=>{_form(c,id);if(id||c==="offices")return;const f=$("#frm");if(!f)return;const key="csm-draft-"+c;
-  const grab=()=>{const o={};f.querySelectorAll("input[id^=f_],select[id^=f_],textarea[id^=f_]").forEach(el=>{if(el.type==="file")return;if(el.type==="checkbox"){if(el.checked)(o[el.id+"[]"]=o[el.id+"[]"]||[]).push(el.value)}else if(el.value)o[el.id]=el.value});return o};
+{const _form=APP.form;APP.form=(c,id)=>{const before=$("#frm");_form(c,id);if(id||c==="offices")return;const f=$("#frm");if(!f||f===before)return;const key=c==="mosques"?mosqueDraftKey(me.uid):"csm-draft-"+c;
+  const grab=()=>{const o={};f.querySelectorAll("input[id^=f_],select[id^=f_],textarea[id^=f_]").forEach(el=>{if(el.type==="file"||(c==="mosques"&&el.id==="f_phone"))return;if(el.type==="checkbox"){if(el.checked)(o[el.id+"[]"]=o[el.id+"[]"]||[]).push(el.value)}else if(el.value)o[el.id]=el.value});return o};
   const d=ls.get(key,null);
   if(d&&d.f_name){const bar=document.createElement("div");bar.className="banner draftb";bar.innerHTML=`📝 ${t("draftQ")} <b>${esc(d.f_name)}</b> <button type="button" class="bp sm">${t("draftUse")}</button> <button type="button" class="bs sm">${t("draftDrop")}</button>`;
     f.querySelector(".db").prepend(bar);
-    bar.querySelector(".bp").onclick=()=>{const rg=$("#f_region");if(d.f_region&&rg){rg.value=d.f_region;rg.onchange&&rg.onchange({target:rg})}
-      Object.entries(d).forEach(([k,v])=>{if(k.endsWith("[]")){f.querySelectorAll(`input[type=checkbox][id="${k.slice(0,-2)}"]`).forEach(el=>el.checked=v.includes(el.value));return}if(k==="f_region")return;const el=document.getElementById(k);if(el)el.value=v});bar.remove()};
+    bar.querySelector(".bp").onclick=()=>{const rg=$("#f_region");if(d.f_region&&rg&&!rg.disabled){rg.value=d.f_region;rg.onchange&&rg.onchange({target:rg})}
+      Object.entries(d).forEach(([k,v])=>{if(k.endsWith("[]")){f.querySelectorAll(`input[type=checkbox][id="${k.slice(0,-2)}"]`).forEach(el=>el.checked=v.includes(el.value));return}if(k==="f_region")return;const el=document.getElementById(k);if(el&&!el.disabled&&!(c==="mosques"&&k==="f_phone"))el.value=v});bar.remove()};
     bar.querySelector(".bs").onclick=()=>{ls.set(key,null);bar.remove()}}
   let tm;f.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{const o=grab();if(o.f_name)ls.set(key,o)},600)})}}
 // الوضع الليلي
@@ -2595,7 +2637,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="87";
+const APP_VERSION="88";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
