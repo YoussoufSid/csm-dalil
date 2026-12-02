@@ -1547,7 +1547,7 @@ const mapAllowPending=()=>!!me&&canRead()&&me.role!=="guest";
 const mapSource=()=>canRead()?allRows().filter(({c})=>c!=="duat"):[];
 const mapRows=()=>mapFilterRows(mapSource(),mapFilters,mapAllowPending(),tv);
 const mapHash=(c,id)=>"#i/"+c+"/"+encodeURIComponent(id);
-function mapCleanup(){mapEpoch++;mapNearEpoch++;if(mapObj){try{mapObj.remove()}catch(e){}mapObj=null;mapLayer=null}}
+function mapCleanup(){mapEpoch++;mapNearEpoch++;if(mapObj){try{mapObj.stop()}catch(e){}try{mapObj.remove()}catch(e){}mapObj=null;mapLayer=null}}
 function mapCommuneChoices(region,stored,official){return [...new Set([...(region?official:[]),...stored].filter(v=>typeof v==="string"&&v.trim()))]}
 function mapOptions(id,label,options,value,display=v=>v){
  return '<label for="'+id+'">'+esc(label)+'<select id="'+id+'"><option value="">'+esc(L(["الكل","Tous"]))+'</option>'+options.map(v=>'<option value="'+esc(v)+'" '+(v===value?"selected":"")+'>'+esc(display(v))+'</option>').join("")+'</select></label>';
@@ -1578,7 +1578,7 @@ function mapRenderResults(){
  let visible=pageSize;
  const paint=()=>{node.innerHTML='<div class="sec"><h3>'+esc(L(["نتائج البحث","Résultats"]))+'</h3>'+(sorted.length?sorted.slice(0,visible).map(row).join(""):'<div class="empty">'+esc(L(["لا توجد مؤسسات مطابقة","Aucune institution correspondante"]))+'</div>')+(sorted.length>visible?'<button class="bs" id="nm-more">'+esc(L(["عرض المزيد","Afficher plus"]))+'</button>':'')+'</div>';
  const more=$("#nm-more");if(more)more.onclick=()=>{visible+=pageSize;paint()};
- node.querySelectorAll(".nm-focus").forEach(b=>b.onclick=()=>{const found=mapRows().find(({c,x})=>c===b.dataset.cat&&x.id===b.dataset.id);const g=found&&mapGps(found.x.gps);if(g&&mapObj){mapObj.setView(g,15);$("#map")?.scrollIntoView({block:"center"})}else if(g){$("#nm-map-message").textContent=L(["الخريطة غير متاحة؛ يمكنك فتح سجل المؤسسة.","Carte indisponible ; ouvrez la fiche de l’institution."])}});
+ node.querySelectorAll(".nm-focus").forEach(b=>b.onclick=()=>{const found=mapRows().find(({c,x})=>c===b.dataset.cat&&x.id===b.dataset.id);const g=found&&mapGps(found.x.gps);if(g&&mapObj){mapObj.setView(g,15,{animate:false});$("#map")?.scrollIntoView({block:"center"})}else if(g){$("#nm-map-message").textContent=L(["الخريطة غير متاحة؛ يمكنك فتح سجل المؤسسة.","Carte indisponible ; ouvrez la fiche de l’institution."])}});
  };paint();
 }
 async function afterMap(){
@@ -1591,7 +1591,7 @@ async function afterMap(){
  $("#nm-near").onclick=()=>APP.near();
  mapRenderResults();
  try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");if(!active())return;
- mapObj=window.L.map(el,{zoomControl:true,preferCanvas:true}).setView([17.2,-3.5],5);
+ mapObj=window.L.map(el,{zoomControl:true,preferCanvas:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([17.2,-3.5],5,{animate:false});
  const tiles=window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapObj);
  tiles.on("tileerror",()=>{if(active())$("#nm-map-message").textContent=L(["تعذر تحميل بعض أجزاء الخريطة؛ قائمة النتائج متاحة.","Certaines tuiles sont indisponibles ; la liste reste accessible."])});
  drawMarkers();
@@ -1601,7 +1601,7 @@ function drawMarkers(){
  if(!mapObj)return;if(mapLayer)mapLayer.remove();mapLayer=window.L.layerGroup().addTo(mapObj);
  const pts=[];
  for(const {c,x} of mapRows()){const g=mapGps(x.gps);if(!g)continue;pts.push(g);window.L.circleMarker(g,{radius:7,color:"#fff",weight:2,fillColor:CATCOL[c]||"#0f5132",fillOpacity:.9}).addTo(mapLayer).bindPopup('<b>'+esc(CATS[c].ic+" "+String(x.name||""))+'</b><br>'+esc(locLine(x))+'<br><a href="'+esc(mapHash(c,x.id))+'">'+esc(t("openCard"))+'</a>')}
- if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14});else mapObj.setView([17.2,-3.5],5);
+ if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14,animate:false});else mapObj.setView([17.2,-3.5],5,{animate:false});
 }
 APP.near=()=>{
  const box=$("#nearList");if(view!=="map"||!box||!canRead())return;const epoch=++mapNearEpoch;
@@ -1613,7 +1613,7 @@ APP.near=()=>{
   if(!active())return;const point=[p.coords.latitude,p.coords.longitude];
   if(!point.every(Number.isFinite)){error();return}
   const list=mapNearest(mapRows(),point);
-  if(mapObj&&mapLayer){drawMarkers();window.L.circleMarker(point,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);mapObj.fitBounds([point,...list.slice(0,3).map(z=>z.g)],{padding:[40,40],maxZoom:15})}
+  if(mapObj&&mapLayer){drawMarkers();window.L.circleMarker(point,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);mapObj.fitBounds([point,...list.slice(0,3).map(z=>z.g)],{padding:[40,40],maxZoom:15,animate:false})}
   box.innerHTML='<div class="nearbox"><h3>'+esc(t("nearest"))+'</h3><p class="hint">'+esc(L(["المسافة بخط مستقيم وليست مسافة الطريق. لا يُحفظ موقعك.","Distance à vol d’oiseau, non routière. Votre position n’est pas enregistrée."]))+'</p>'+list.map(({c,x,km})=>'<div class="nm-result"><a href="'+esc(mapHash(c,x.id))+'">'+esc(CATS[c].ic+" "+String(x.name||""))+'</a><b>'+esc(km<1?fmt(Math.round(km*1000))+" m":fmt(Math.round(km*10)/10)+" km")+'</b></div>').join("")+(list.length?"":'<p>'+esc(L(["لا توجد نتائج محددة الموقع.","Aucun résultat géolocalisé."]))+'</p>')+'</div>';
  },error,{enableHighAccuracy:false,timeout:15000,maximumAge:0});
 };
