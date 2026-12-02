@@ -218,7 +218,7 @@ let phones={}, users=[], logs=[], news=[], reports=[];
 const CONFIG={site:{},lists:{}};
 let me=null;
 let store=null;
-let view=decodeURIComponent(location.hash.slice(1))||"home";
+let view;try{view=decodeURIComponent(location.hash.slice(1))||"home"}catch(e){view="home"};
 let filt={q:"",region:"",status:"",commune:"",city:""};
 let pendingWrites=0;
 const isAdmin=()=>!!me&&me.role==="admin"&&(!me.suspended||me.owner===true);
@@ -377,6 +377,7 @@ function LocalStore(){
   const emit=()=>{ORDER.forEach(c=>data[c]=Object.entries(db[c]||{}).map(([id,v])=>({...v,id})));phones={...(db.contacts||{})};users=Object.entries(db.users||{}).map(([uid,v])=>({...v,uid}));logs=db.logs||[];news=Object.entries(db.news||{}).map(([id,v])=>({...v,id})).sort((x,y)=>String(y.at).localeCompare(String(x.at)));cards=Object.entries(db.cards||{}).map(([id,v])=>({...v,id}));reports=Object.entries(db.reports||{}).map(([id,v])=>({...v,id}));Object.assign(CONFIG,db.config||{});render()};
   return {
     async start(){me={uid:"demo",name:(LANG==="fr"?"Utilisateur démo":"المستخدم التجريبي"),email:"demo@local",role:"admin",owner:true};db.users=db.users||{};db.users.demo={name:me.name,email:me.email,role:"admin",createdAt:new Date().toISOString()};persist();emit()},
+    async getPublicMosque(id){const x=db.mosques?.[id];return x&&x.status==="verified"?{...x,id}:null},
     async getMosqueAdmin(id){if(!privateMosqueAllowed())throw Error("Denied");const d=demoPrivateMosques.get(id);return {data:d||{},revision:d?.revision||0}},
     async saveMosqueAdmin(id,d,expected){if(!privateMosqueAllowed()||!privateMosqueValidate(d)||!db.mosques?.[id])throw Error("Denied");const prev=demoPrivateMosques.get(id);if((prev?.revision||0)!==expected.revision)throw Error("Conflict");demoPrivateMosques.set(id,{...d,revision:expected.revision+1})},
     save(c,id,o){(db[c]=db[c]||{})[id]=o;persist();emit();return Promise.resolve()},
@@ -435,7 +436,7 @@ async function FirebaseStore(){
   const stopAll=()=>{dataEpoch++;unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]};
   const stopProfile=()=>{if(profileUnsub){try{profileUnsub()}catch(e){}profileUnsub=null}};
   const clearData=()=>{ALLC.forEach(c=>{data[c]=[];raw[c]=[]});phones={};users=[];logs=[];reports=[];cards=[];news=[]};
-  const closePrivateView=()=>{closePrivateMosque();if(dlg.open)dlg.close();if(!view.startsWith("verify/")){view="home";if(location.hash!=="#home")location.hash="home"}};
+  const closePrivateView=()=>{closePrivateMosque();if(dlg.open)dlg.close();if(!view.startsWith("verify/")&&!view.startsWith("i/mosques/")){view="home";if(location.hash!=="#home")location.hash="home"}};
   const track=p=>{pendingWrites++;syncBadge();return p.finally(()=>{pendingWrites--;syncBadge()})};
   // الكتابة: لا ننتظر الخادم (يعمل دون اتصال)، ونُظهر الخطأ إن رفضته القواعد
   const fire=p=>{track(p).catch(e=>toast(errMsg(e)));return Promise.resolve()};
@@ -540,6 +541,7 @@ async function FirebaseStore(){
     async reset(email){await A.sendPasswordResetEmail(auth,email)},
     logout(){if(me&&me.role==="guest"){authEpoch++;stopProfile();stopAll();clearData();closePrivateView();me=null;renderAuth();return}return A.signOut(auth)},
     guest(){if(auth.currentUser)return;authEpoch++;stopProfile();stopAll();clearData();me={uid:null,name:t("guestName"),email:"",role:"guest"};listen();render()},
+    async getPublicMosque(id){try{const snap=await F.getDocFromServer(F.doc(fs,"mosques",id));const x=snap.exists()?snap.data():null;return x&&x.status==="verified"?{...x,id}:null}catch(e){if(e.code==="permission-denied"||e.code==="not-found")return null;throw e}},
     getMosqueAdmin(id){return privateMosqueRequest(id,"GET")},
     saveMosqueAdmin(id,d,expected){if(!privateMosqueValidate(d)||!Number.isSafeInteger(expected.revision)||expected.revision<0)throw Error("Invalid profile");const row={...d,revision:expected.revision+1,updatedBy:me.uid,updatedAt:new Date().toISOString()};return privateMosqueRequest(id,"PATCH",{fields:Object.fromEntries(Object.entries(row).map(([k,v])=>[k,privateMosqueEncode(v)]))},expected)},
     save(c,id,o){return fire(F.setDoc(F.doc(fs,c,id),o))},
@@ -665,6 +667,7 @@ function heroHTML(withActs){
   </div><div class="img"></div></div>`;
 }
 function renderAuth(){
+  if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")){renderVerify(view.slice(7));return}
   document.body.classList.add("noside");document.body.classList.remove("open");$("#fab").style.display="none";
   const up=authMode==="up";
@@ -970,8 +973,9 @@ APP.bulkVerify=async c=>{const ids=(window._lastRows||[]).filter(x=>x.status!=="
 APP.goPending=c=>{const go=()=>{filt.status="pending";filt.region="";filt.commune="";filt.city="";render()};if(view===c)go();else{location.hash=c;setTimeout(go,80)}};
 function render(){
   syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="numbers"||view.startsWith("qrs/"));
+  if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")&&store){renderVerify(view.slice(7));return}
-  if(!me)return;
+  if(!me){renderAuth();return}
   if(!canRead()){renderWaiting();return}
   welcomeOnce();autoBackupMaybe();
   syncOrder();
@@ -1709,6 +1713,60 @@ function renderMosqueIdentity(x){
  '<dl class="det mi-details">'+rows.map(([l,v])=>'<dt>'+esc(l)+'</dt><dd>'+v+'</dd>').join("")+'</dl>'+
  '<footer class="mi-footer">'+(url?'<div id="qr" aria-label="'+esc(L(["رمز QR للمسجد","Code QR de la mosquée"]))+'"></div><div><b>'+esc(L(["امسح الرمز لفتح السجل الحالي","Scannez pour ouvrir la fiche actuelle"]))+'</b><p class="hint">'+esc(L(["قد تتغير حالة الاعتماد؛ تحقق من السجل المباشر.","Le statut peut évoluer : consultez la fiche en ligne."]))+'</p><a class="lnk" href="'+esc(url)+'">'+esc(L(["فتح سجل المسجد","Ouvrir la fiche"]))+'</a><small class="mi-url" dir="ltr">'+esc(url)+'</small></div>':'<div class="hint">'+esc(DEMO?L(["معاينة وهمية — لا يوجد رابط تحقق حقيقي.","Démonstration fictive — aucun lien réel."]):L(["لا يُنشأ رمز عام جديد قبل اعتماد المسجد.","Aucun nouveau QR public avant validation."]))+'</div>')+'</footer>'+
  '<div class="mi-disclaimer">'+esc(L(["بطاقة تعريفية للدليل، وليست ترخيصًا حكوميًا.","Fiche de l’annuaire, non constitutive d’une autorisation administrative."]))+'</div></article>';
+}
+
+// Verified public QR landing: no account required; never read from cached institution lists.
+function publicMosqueId(id){return typeof id==="string"&&id.length>0&&id.length<=1500&&!/[\/\x00-\x1f]/.test(id)}
+function publicMosqueProjection(x){
+ if(!x||x.status!=="verified"||!publicMosqueId(x.id))return null;
+ const out={id:x.id,status:"verified"};
+ for(const k of ["name","name_fr","code","gps","hasPhoto",...MOSQUE_CARD_FIELDS]){
+  const v=x[k];
+  if(typeof v==="string"||typeof v==="number"&&Number.isFinite(v)||typeof v==="boolean")out[k]=v;
+  else if(Array.isArray(v))out[k]=v.filter(z=>typeof z==="string");
+ }
+ return out;
+}
+function publicMosqueMarkup(x){
+ const code=typeof x.code==="string"&&x.code.trim()?x.code:L(["لم يُخصَّص بعد","Non attribué"]);
+ const gps=typeof x.gps==="string"&&!mosqueValidation("gps",x.gps)?parseGps(x.gps):null;
+ const rows=mosqueCardRows(x);
+ return '<article class="icard mosque-identity public-mosque"><header class="mi-head"><img src="logo.png" alt=""><div><b>تجمع أهل السنة والجماعة في مالي</b><small>Communauté Sunnite du Mali</small></div><img class="mi-flag" src="mali-flag.svg" alt=""></header>'+
+ '<div class="mi-type"><span>'+esc(L(["صفحة المسجد في الدليل","Fiche publique de la mosquée"]))+'</span><span class="pill ok">✓ '+esc(t("verified"))+'</span></div>'+
+ '<div class="mi-title"><h2 dir="auto">'+esc(x.name||"")+'</h2>'+(x.name_fr?'<p lang="fr" dir="ltr">'+esc(x.name_fr)+'</p>':'')+'<p>'+esc(locLine(x))+'</p></div>'+
+ '<div class="mi-code"><small>'+esc(L(["الرقم التعريفي","Numéro d’identification"]))+'</small><strong dir="auto">'+esc(code)+'</strong></div>'+
+ (x.hasPhoto===true?'<div class="mi-photo" id="publicMosquePhoto"></div>':'')+
+ '<dl class="det mi-details">'+rows.map(([l,v])=>'<dt>'+esc(l)+'</dt><dd>'+v+'</dd>').join("")+'</dl>'+
+ (gps?'<a class="bs btnl" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q='+gps[0]+','+gps[1]+'">📍 '+esc(L(["موقع المسجد على الخريطة","Localiser la mosquée"]))+'</a>':'')+
+ '<p class="mi-disclaimer">'+esc(DEMO?L(["معاينة ببيانات وهمية.","Démonstration avec données fictives."]):L(["اعتماد السجل في الدليل لا يمثل ترخيصًا حكوميًا.","La validation dans l’annuaire ne constitue pas une autorisation administrative."]))+'</p></article>';
+}
+let publicMosqueRequest=null;
+function resetPublicMosque(){publicMosqueRequest=null}
+function renderPublicMosque(id,refresh=false){
+ document.body.classList.add("noside");document.body.classList.remove("open");$("#fab").style.display="none";
+ const main=$("#main");
+ if(!publicMosqueId(id)){main.innerHTML='<div class="empty">'+esc(L(["رابط غير صالح","Lien invalide"]))+'</div><a href="#home">'+esc(t("home"))+'</a>';return}
+ const route="i/mosques/"+id;
+ if(!publicMosqueRequest||publicMosqueRequest.id!==id||refresh){
+  const request={id,state:"loading",record:null,photo:null};
+  publicMosqueRequest=request;
+  Promise.resolve().then(()=>store.getPublicMosque(id)).then(async x=>{
+   if(publicMosqueRequest!==request||view!==route)return;
+   request.record=publicMosqueProjection(x);request.state=request.record?"ready":"missing";
+   renderPublicMosque(id);
+   if(request.record?.hasPhoto===true){
+    try{const photo=await store.getPhoto(pkey("mosques",id));if(publicMosqueRequest===request&&view===route){request.photo=okImg(photo);const node=$("#publicMosquePhoto");if(node&&request.photo)node.innerHTML='<img src="'+request.photo+'" alt="">'}}catch(e){}
+   }
+  }).catch(()=>{if(publicMosqueRequest===request&&view===route){request.state="error";renderPublicMosque(id)}});
+ }
+ const q=publicMosqueRequest;
+ const tools='<div class="tools noprint"><a class="bs btnl" href="#home">'+esc(t("home"))+'</a><button class="bs" id="publicMosqueLang">'+esc(L(["Français","العربية"]))+'</button><button class="bs" id="publicMosqueRefresh">'+esc(L(["تحديث التحقق","Actualiser la vérification"]))+'</button>'+
+ (me&&canRead()&&me.role!=="guest"&&data.mosques.some(x=>x.id===id)?'<button class="bs" id="publicMosqueDetail">'+esc(L(["فتح السجل الداخلي","Ouvrir la fiche interne"]))+'</button>':'')+'</div>';
+ main.innerHTML=tools+(q.state==="ready"?publicMosqueMarkup(q.record):'<div class="icard mosque-identity"><h2>'+esc(L(["التحقق من سجل المسجد","Vérification de la mosquée"]))+'</h2><p role="status">'+esc(q.state==="loading"?t("loading"):q.state==="missing"?L(["السجل غير متاح للعامة أو لم يعد معتمدًا.","Fiche non publique ou qui n’est plus validée."]):L(["تعذر التحقق من الاعتماد. تحقق من الاتصال ثم أعد المحاولة.","Vérification indisponible. Vérifiez votre connexion puis réessayez."]))+'</p></div>');
+ if(q.photo&&q.state==="ready"&&$("#publicMosquePhoto"))$("#publicMosquePhoto").innerHTML='<img src="'+q.photo+'" alt="">';
+ $("#publicMosqueLang").onclick=()=>APP.lang();
+ $("#publicMosqueRefresh").onclick=()=>renderPublicMosque(id,true);
+ const detail=$("#publicMosqueDetail");if(detail)detail.onclick=()=>{if(me&&canRead()&&me.role!=="guest"&&data.mosques.some(x=>x.id===id))APP.detail("mosques",id)};
 }
 
 function renderCard(c,id){
@@ -2924,12 +2982,12 @@ if("serviceWorker" in navigator&&location.protocol!=="file:"){
 }
 setTimeout(()=>checkUpdate(false),4000);
 setInterval(()=>checkUpdate(false),20*60*1000);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
-addEventListener("online",()=>checkUpdate(false));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true);checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
+addEventListener("online",()=>{checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
 if(ls.get("csm-justupd",0)){ls.set("csm-justupd",0);setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
   if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash)}
 /* ================= التشغيل ================= */
-addEventListener("hashchange",()=>{view=decodeURIComponent(location.hash.slice(1))||"home";filt.q="";filt.status="";document.body.classList.remove("open");if(dlg.open)dlg.close();render();if(!view.startsWith("i/"))(scrollTo(0,0),document.getElementById("col")&&(document.getElementById("col").scrollTop=0))});
+addEventListener("hashchange",()=>{resetPublicMosque();try{view=decodeURIComponent(location.hash.slice(1))||"home"}catch(e){view="home"};filt.q="";filt.status="";document.body.classList.remove("open");if(dlg.open)dlg.close();render();if(!view.startsWith("i/"))(scrollTo(0,0),document.getElementById("col")&&(document.getElementById("col").scrollTop=0))});
 $("#fab").onclick=()=>CATS[view]&&APP.form(view);
 (async()=>{
   $("#main").innerHTML=`<div class="empty">${t("loading")}</div>`;
