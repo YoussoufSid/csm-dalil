@@ -1,0 +1,23 @@
+name: V91 public update browser review
+on:
+  pull_request:
+    branches: [feature/v91-admin-dashboard]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    if: github.head_ref == 'preview/v91-public-update-check' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
+      - run: npx playwright install chromium --with-deps
+      - run: node tests/v91-public-update-browser.mjs
