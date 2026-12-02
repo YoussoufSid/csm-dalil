@@ -3,6 +3,8 @@ import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
 
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DEMO = !firebaseConfig.apiKey || firebaseConfig.apiKey.includes("PLACEHOLDER");
+// Release gate: keep real private profiles disabled until backup/restore and rules deployment are approved.
+const MOSQUE_ADMIN_ENABLED = false;
 
 /* ================= اللغة ================= */
 let LANG=(()=>{try{return localStorage.getItem("csm-lang")||"ar"}catch(e){return "ar"}})();
@@ -369,10 +371,14 @@ function LocalStore(){
   const K="csm-demo-v1";
   const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
   let db=load();
+  // Only synthetic preview data; private profile never enters persistent local storage.
+  const demoPrivateMosques=new Map();
   const persist=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
   const emit=()=>{ORDER.forEach(c=>data[c]=Object.entries(db[c]||{}).map(([id,v])=>({...v,id})));phones={...(db.contacts||{})};users=Object.entries(db.users||{}).map(([uid,v])=>({...v,uid}));logs=db.logs||[];news=Object.entries(db.news||{}).map(([id,v])=>({...v,id})).sort((x,y)=>String(y.at).localeCompare(String(x.at)));cards=Object.entries(db.cards||{}).map(([id,v])=>({...v,id}));reports=Object.entries(db.reports||{}).map(([id,v])=>({...v,id}));Object.assign(CONFIG,db.config||{});render()};
   return {
     async start(){me={uid:"demo",name:(LANG==="fr"?"Utilisateur démo":"المستخدم التجريبي"),email:"demo@local",role:"admin",owner:true};db.users=db.users||{};db.users.demo={name:me.name,email:me.email,role:"admin",createdAt:new Date().toISOString()};persist();emit()},
+    async getMosqueAdmin(id){if(!privateMosqueAllowed())throw Error("Denied");const d=demoPrivateMosques.get(id);return {data:d||{},revision:d?.revision||0}},
+    async saveMosqueAdmin(id,d,expected){if(!privateMosqueAllowed()||!privateMosqueValidate(d)||!db.mosques?.[id])throw Error("Denied");const prev=demoPrivateMosques.get(id);if((prev?.revision||0)!==expected.revision)throw Error("Conflict");demoPrivateMosques.set(id,{...d,revision:expected.revision+1})},
     save(c,id,o){(db[c]=db[c]||{})[id]=o;persist();emit();return Promise.resolve()},
     savePhone(c,id,p){db.contacts=db.contacts||{};if(p)db.contacts[pkey(c,id)]=p;else delete db.contacts[pkey(c,id)];persist();emit();return Promise.resolve()},
     remove(c,id){if(db[c])delete db[c][id];if(db.contacts)delete db.contacts[pkey(c,id)];persist();emit();return Promise.resolve()},
@@ -429,7 +435,7 @@ async function FirebaseStore(){
   const stopAll=()=>{dataEpoch++;unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]};
   const stopProfile=()=>{if(profileUnsub){try{profileUnsub()}catch(e){}profileUnsub=null}};
   const clearData=()=>{ALLC.forEach(c=>{data[c]=[];raw[c]=[]});phones={};users=[];logs=[];reports=[];cards=[];news=[]};
-  const closePrivateView=()=>{if(dlg.open)dlg.close();if(!view.startsWith("verify/")){view="home";if(location.hash!=="#home")location.hash="home"}};
+  const closePrivateView=()=>{closePrivateMosque();if(dlg.open)dlg.close();if(!view.startsWith("verify/")){view="home";if(location.hash!=="#home")location.hash="home"}};
   const track=p=>{pendingWrites++;syncBadge();return p.finally(()=>{pendingWrites--;syncBadge()})};
   // الكتابة: لا ننتظر الخادم (يعمل دون اتصال)، ونُظهر الخطأ إن رفضته القواعد
   const fire=p=>{track(p).catch(e=>toast(errMsg(e)));return Promise.resolve()};
@@ -463,6 +469,26 @@ async function FirebaseStore(){
     }
   }
 
+  async function privateMosqueRequest(id,method,body,expected){
+    if(!MOSQUE_ADMIN_ENABLED||!privateMosqueAllowed()||!auth.currentUser||auth.currentUser.uid!==me.uid)throw Error("Denied");
+    const user=auth.currentUser,epoch=authEpoch;
+    const token=await user.getIdToken();
+    if(epoch!==authEpoch||auth.currentUser?.uid!==user.uid||!privateMosqueAllowed())throw Error("Denied");
+    const url=new URL("https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(firebaseConfig.projectId)+"/databases/(default)/documents/mosque_admin/"+encodeURIComponent(id));
+    if(method==="PATCH"){
+      if(expected.updateTime)url.searchParams.set("currentDocument.updateTime",expected.updateTime);
+      else url.searchParams.set("currentDocument.exists","false");
+    }
+    const response=await fetch(url,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",...(body?{body:JSON.stringify(body)}:{})});
+    if(epoch!==authEpoch||auth.currentUser?.uid!==user.uid||!privateMosqueAllowed())throw Error("Denied");
+    if(method==="GET"&&response.status===404)return {data:{},revision:0,updateTime:null};
+    if(!response.ok)throw Error("Private profile request failed");
+    const result=await response.json();
+    if(epoch!==authEpoch||auth.currentUser?.uid!==user.uid||!privateMosqueAllowed())throw Error("Denied");
+    const d=Object.fromEntries(Object.entries(result.fields||{}).map(([k,v])=>[k,privateMosqueDecode(v)]));
+    if(!Number.isSafeInteger(d.revision)||d.revision<1||!result.updateTime)throw Error("Invalid revision");
+    return {data:d,revision:d.revision,updateTime:result.updateTime};
+  }
   return {
     async start(){
       try{await A.getRedirectResult(auth)}catch(e){authMsg(authErr(e))}
@@ -514,6 +540,8 @@ async function FirebaseStore(){
     async reset(email){await A.sendPasswordResetEmail(auth,email)},
     logout(){if(me&&me.role==="guest"){authEpoch++;stopProfile();stopAll();clearData();closePrivateView();me=null;renderAuth();return}return A.signOut(auth)},
     guest(){if(auth.currentUser)return;authEpoch++;stopProfile();stopAll();clearData();me={uid:null,name:t("guestName"),email:"",role:"guest"};listen();render()},
+    getMosqueAdmin(id){return privateMosqueRequest(id,"GET")},
+    saveMosqueAdmin(id,d,expected){if(!privateMosqueValidate(d)||!Number.isSafeInteger(expected.revision)||expected.revision<0)throw Error("Invalid profile");const row={...d,revision:expected.revision+1,updatedBy:me.uid,updatedAt:new Date().toISOString()};return privateMosqueRequest(id,"PATCH",{fields:Object.fromEntries(Object.entries(row).map(([k,v])=>[k,privateMosqueEncode(v)]))},expected)},
     save(c,id,o){return fire(F.setDoc(F.doc(fs,c,id),o))},
     savePhone(c,id,p){const r=F.doc(fs,"contacts",pkey(c,id));return fire(p?F.setDoc(r,{phone:p,cat:c,ref:id}):(isAdmin()?F.deleteDoc(r):F.setDoc(r,{phone:"",cat:c,ref:id})))},
     remove(c,id){fire(F.deleteDoc(F.doc(fs,c,id)));if(phones[pkey(c,id)])fire(F.deleteDoc(F.doc(fs,"contacts",pkey(c,id))));return Promise.resolve()},
@@ -1149,7 +1177,75 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
         box.innerHTML=hit.length?"⚠️ "+L(["مؤسسات مشابهة موجودة:","Fiches similaires déjà saisies :"])+"<br>"+hit.map(r=>"• "+esc(r.name)+" — "+esc(locLine(r))).join("<br>"):""});}}
 };
 function show(v){if(Array.isArray(v))return v.length?v.map(z=>esc(tv(z))).join("، "):"";return v===null||v===undefined?"":esc(typeof v==="number"?fmt(v):tv(v))}
+// Private mosque profile: separate from public record and all public exports.
+const PRIVATE_MOSQUE_ROLES=[
+ ["president","رئيس اللجنة","Président"],["secretary","الأمين العام","Secrétaire général"],
+ ["treasurer","أمين المالية","Trésorier"],["media","مسؤول الإعلام","Chargé de communication"],
+ ["externalRelations","مسؤول العلاقات الخارجية","Chargé des relations extérieures"],
+ ["other1","مسؤولية أخرى ١","Autre responsabilité 1"],["other2","مسؤولية أخرى ٢","Autre responsabilité 2"],["other3","مسؤولية أخرى ٣","Autre responsabilité 3"]
+];
+function privateMosqueNormalize(d={}){
+ const members={};
+ for(const [k] of PRIVATE_MOSQUE_ROLES){const m=d.members?.[k]||{};members[k]={name:String(m.name??""),phone:String(m.phone??""),title:String(m.title??"")}}
+ return {deputyImam:String(d.deputyImam??""),members};
+}
+function privateMosqueValidate(d){
+ if(typeof d.deputyImam!=="string"||d.deputyImam.length>160)return false;
+ return PRIVATE_MOSQUE_ROLES.every(([k])=>{const m=d.members?.[k];return m&&typeof m.name==="string"&&m.name.length<=160&&typeof m.phone==="string"&&m.phone.length<=40&&typeof m.title==="string"&&m.title.length<=100});
+}
+function privateMosqueEncode(v){
+ if(typeof v==="string")return {stringValue:v};
+ if(Number.isSafeInteger(v))return {integerValue:String(v)};
+ if(v&&typeof v==="object"&&!Array.isArray(v))return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,privateMosqueEncode(x)]))}};
+ throw Error("Invalid private profile value");
+}
+function privateMosqueDecode(v){
+ if(v&&Object.hasOwn(v,"stringValue"))return v.stringValue;
+ if(v&&Object.hasOwn(v,"integerValue"))return Number(v.integerValue);
+ if(v?.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,privateMosqueDecode(x)]));
+ throw Error("Invalid private profile value");
+}
+const privateMosqueAllowed=()=>isAdmin()&&(DEMO||MOSQUE_ADMIN_ENABLED);
+let privateMosqueEpoch=0;
+function closePrivateMosque(){
+ privateMosqueEpoch++;
+ if(dlg.dataset.privateMosque==="1"){
+   delete dlg.dataset.privateMosque;
+   $("#dbody").replaceChildren();
+   $("#dt").textContent="";
+ }
+}
+dlg.addEventListener("close",()=>{if(!dlg.open)closePrivateMosque()});
+APP.privateMosque=async id=>{
+ if(!privateMosqueAllowed()||!data.mosques.some(x=>x.id===id))return;
+ const uid=me.uid,epoch=++privateMosqueEpoch;
+ const active=()=>epoch===privateMosqueEpoch&&privateMosqueAllowed()&&me.uid===uid&&dlg.dataset.privateMosque==="1"&&dlg.open;
+ dlg.dataset.privateMosque="1";
+ $("#dt").textContent=L(["🔒 الملف الإداري الخاص","🔒 Dossier administratif privé"]);
+ $("#dbody").innerHTML='<div class="db"><p>'+esc(L(["جارٍ التحميل…","Chargement…"]))+'</p></div>';
+ if(!dlg.open)dlg.showModal();
+ try{
+  const saved=await store.getMosqueAdmin(id);
+  if(!active())return;
+  const d=privateMosqueNormalize(saved.data);
+  const field=(k,l,v,n,type="text")=>'<div class="full"><label for="pm_'+k+'">'+esc(L(l))+'</label><input id="pm_'+k+'" type="'+type+'" maxlength="'+n+'" autocomplete="off" value="'+esc(v)+'"></div>';
+  const rows=PRIVATE_MOSQUE_ROLES.map(([k,ar,fr])=>'<details class="more"><summary>'+esc(L([ar,fr]))+'</summary><div class="fg">'+(k.startsWith("other")?field(k+"_title",["المسؤولية","Fonction"],d.members[k].title,100):"")+field(k+"_name",["الاسم","Nom"],d.members[k].name,160)+field(k+"_phone",["الهاتف الخاص","Téléphone privé"],d.members[k].phone,40,"tel")+'</div></details>').join("");
+  $("#dbody").innerHTML='<form id="pm_form" autocomplete="off"><div class="db"><p class="hint">'+esc(L(["خاص بالأمين الإداري. لا تُنشر هذه البيانات في الدليل العام. جميع الحقول اختيارية.","Réservé à l’administrateur général. Ces informations ne sont pas publiques. Tous les champs sont facultatifs."]))+'</p><div class="fg">'+field("deputy",["نائب الإمام","Imam adjoint"],d.deputyImam,160)+'</div><h4>'+esc(L(["لجنة إدارة المسجد","Comité de gestion de la mosquée"]))+'</h4>'+rows+'<div class="err" id="pm_error"></div></div><div class="df"><button class="bp" type="submit">'+esc(t("save"))+'</button><button class="bs" type="button" id="pm_cancel">'+esc(t("cancel"))+'</button></div></form>';
+  $("#pm_cancel").onclick=()=>{closePrivateMosque();APP.detail("mosques",id)};
+  $("#pm_form").onsubmit=async e=>{
+   e.preventDefault();if(!active())return;
+   const next=privateMosqueNormalize();next.deputyImam=$("#pm_deputy").value.trim();
+   for(const [k] of PRIVATE_MOSQUE_ROLES){next.members[k].name=$("#pm_"+k+"_name").value.trim();next.members[k].phone=$("#pm_"+k+"_phone").value.trim();next.members[k].title=$("#pm_"+k+"_title")?.value.trim()||""}
+   if(!privateMosqueValidate(next)){$("#pm_error").textContent=L(["تحقق من طول الحقول.","Vérifiez la longueur des champs."]);return}
+   const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;
+   try{await store.saveMosqueAdmin(id,next,saved);if(active()){closePrivateMosque();APP.detail("mosques",id);toast(t("saved"))}}
+   catch(err){if(active()){$("#pm_error").textContent=L(["تعذر الحفظ. أعد فتح الملف للتحقق من آخر نسخة، ثم حاول مجددًا.","Enregistrement impossible. Rouvrez le dossier pour vérifier la dernière version, puis réessayez."]);btn.disabled=false}}
+  };
+ }catch(err){if(active())$("#dbody").innerHTML='<div class="db"><p>'+esc(L(["تعذر تحميل الملف الخاص. تحقق من اتصالك وصلاحيتك.","Impossible de charger le dossier privé. Vérifiez votre connexion et vos droits."]))+'</p></div>'}
+};
+
 APP.detail=(c,id)=>{
+  closePrivateMosque();
   const x=data[c].find(r=>r.id===id);if(!x)return;
   $("#dt").textContent=CATS[c].ic+" "+nameMain(x);
   const rows=fieldsOf(c).slice(1).filter(f=>!f.priv&&f.k!=="name_fr").map(f=>{
@@ -1170,8 +1266,9 @@ APP.detail=(c,id)=>{
   const linked=linkedTo(c,x);
   if(linked.length)rows.push([t("linked"),linked.map(([lc,lx])=>`<a class="lnk" href="#i/${lc}/${esc(lx.id)}">${CATS[lc].ic} ${esc(lx.name)}</a>`).join("<br>")]);
   $("#dbody").innerHTML=`<div class="db">${x.hasPhoto?'<div class="dphoto" id="dphoto"><span class="count">📷 …</span></div>':""}<div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${v?"ok":"pd"}">${v?"✅ "+t("verified"):"🕓 "+t("pending")}</span><span class="pill" style="background:#eef0ff;color:#3c4a8f">${CATS[c].ic} ${co(c)}</span>${x.code?`<span class="pill code" dir="ltr" title="${esc(t("codeL"))}" onclick="APP.copyCode('${esc(x.code)}')">🔢 ${esc(x.code)}</span>`:""}</div>${qa?`<div class="qabar">${qa}</div>`:""}<dl class="det">${rows.map(([l,val])=>`<dt>${l}</dt><dd>${val}</dd>`).join("")}</dl>${c==="offices"?structView(x.struct):""}${meta&&me.role!=="guest"?`<div class="meta">${meta}</div>`:""}</div>
-   <div class="df"><button class="fav" onclick="APP.fav('${c}','${esc(id)}')">${fv?t("favRm"):t("favAdd")}</button><button class="bs" onclick="APP.share('${c}','${esc(id)}')">📤 ${t("share")}</button><button class="bs" onclick="APP.wa('${c}','${esc(id)}')">${t("wa")}</button><button class="bs" onclick="APP.repOpen('${c}','${esc(id)}')">${t("rep")}</button><a class="bs btnl" href="#card/${c}/${esc(id)}">🪪 ${t("card")}</a>${(c==="offices"?canEditOffice(x):canEditRec(x))?`<button class="bp" onclick="APP.form('${c}','${esc(id)}')">${t("edit")}</button>`:""}${canVerify(x)?`<button class="bg" onclick="APP.status('${c}','${esc(id)}',${!v})">${v?t("unverify"):t("verify")}</button><button class="bd" onclick="APP.del('${c}','${esc(id)}')">${t("del")}</button>`:""}</div>`;
+   <div class="df"><button class="fav" onclick="APP.fav('${c}','${esc(id)}')">${fv?t("favRm"):t("favAdd")}</button><button class="bs" onclick="APP.share('${c}','${esc(id)}')">📤 ${t("share")}</button><button class="bs" onclick="APP.wa('${c}','${esc(id)}')">${t("wa")}</button><button class="bs" onclick="APP.repOpen('${c}','${esc(id)}')">${t("rep")}</button><a class="bs btnl" href="#card/${c}/${esc(id)}">🪪 ${t("card")}</a>${(c==="offices"?canEditOffice(x):canEditRec(x))?`<button class="bp" onclick="APP.form('${c}','${esc(id)}')">${t("edit")}</button>`:""}${c==="mosques"&&privateMosqueAllowed()?`<button class="bs" id="privateMosqueOpen">🔒 ${esc(L(["الملف الإداري الخاص","Dossier administratif privé"]))}</button>`:""}${canVerify(x)?`<button class="bg" onclick="APP.status('${c}','${esc(id)}',${!v})">${v?t("unverify"):t("verify")}</button><button class="bd" onclick="APP.del('${c}','${esc(id)}')">${t("del")}</button>`:""}</div>`;
   if(!dlg.open)dlg.showModal();
+  if($("#privateMosqueOpen"))$("#privateMosqueOpen").onclick=()=>APP.privateMosque(id);
   if(x.hasPhoto)store.getPhoto(pkey(c,id)).then(d=>{const el=$("#dphoto");if(el)el.innerHTML=okImg(d)?`<img src="${okImg(d)}" alt="">`:""});
 };
 APP.fav=(c,id)=>{const k=pkey(c,id);favs.has(k)?favs.delete(k):favs.add(k);ls.set("csm-favs",[...favs]);APP.detail(c,id);render()};
