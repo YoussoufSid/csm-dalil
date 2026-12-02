@@ -100,7 +100,7 @@ const S={
 };
 const t=(k,v)=>{let s=(S[k]||[k,k])[LANG==="fr"?1:0];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
 const FRV={
- "نشط":"En activité","قيد البناء":"En construction","متوقف مؤقتًا":"Temporairement fermé","متوقف نهائيًا":"Définitivement fermé","دروس علمية":"Cours religieux","حلقات تحفيظ القرآن":"Cercles de mémorisation du Coran","محاضرات وندوات":"Conférences et séminaires","دورات تعليمية":"Sessions de formation","أنشطة اجتماعية":"Activités sociales","مكتبة تابعة للمسجد":"Bibliothèque rattachée à la mosquée",
+ "نشط":"En activité","قيد البناء":"En construction","متوقف مؤقتًا":"Temporairement fermé","متوقف نهائيًا":"Définitivement fermé","دروس علمية":"Cours religieux","حلقات تحفيظ القرآن":"Cercles de mémorisation du Coran","محاضرات وندوات":"Conférences et séminaires","دورات تعليمية":"Sessions de formation","أنشطة اجتماعية":"Activités sociales","مكتبة تابعة للمسجد":"Bibliothèque rattachée à la mosquée","مدرسة":"École","مركز تحفيظ":"Centre coranique",
 "القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau de direction communale (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
 "أسبوعية":"Hebdomadaire","شهرية":"Mensuelle","فصلية":"Trimestrielle","سنوية":"Annuelle","غير منتظمة":"Irrégulière",
 "جامع تقام فيه الجمعة":"Grande mosquée (vendredi)","مسجد للصلوات الخمس":"Mosquée de quartier","مصلى":"Salle de prière",
