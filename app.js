@@ -667,6 +667,7 @@ function heroHTML(withActs){
   </div><div class="img"></div></div>`;
 }
 function renderAuth(){
+  mapCleanup();
   if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")){renderVerify(view.slice(7));return}
   document.body.classList.add("noside");document.body.classList.remove("open");$("#fab").style.display="none";
@@ -699,6 +700,7 @@ function renderAuth(){
     catch(e){authMsg(authErr(e))}finally{b.disabled=false}};
 }
 function renderWaiting(){
+  mapCleanup();
   document.body.classList.add("noside");$("#fab").style.display="none";
   $("#main").innerHTML=`<div class="authtop"><img src="logo.png" alt=""><div><b>${t("appName")}</b><small>${t("org")}</small></div><button class="langb" id="langbtn">🌐 ${t("lang")}</button></div>
   <div id="auth" class="wait">${me.suspended?`<div class="big">⏸️</div><h2>${L(["حسابك معلَّق","Compte suspendu"])}</h2><div class="sub">${L(["علّق المشرف هذا الحساب. للاستفسار تواصل مع مشرف التجمع.","L'administrateur a suspendu ce compte. Contactez le superviseur."])}</div>`:`<div class="big">🕓</div><h2>${t("waitT")}</h2><div class="sub">${esc(t("waitS",{n:me.name}))}</div>`}
@@ -972,6 +974,7 @@ APP.bulkVerify=async c=>{const ids=(window._lastRows||[]).filter(x=>x.status!=="
   logAct("verify",c,"",n+" × "+cl(c),null);toast(t("bvDone",{n:fmt(n)}))};
 APP.goPending=c=>{const go=()=>{filt.status="pending";filt.region="";filt.commune="";filt.city="";render()};if(view===c)go();else{location.hash=c;setTimeout(go,80)}};
 function render(){
+  if(mapObj)mapCleanup();
   syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="numbers"||view.startsWith("qrs/"));
   if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")&&store){renderVerify(view.slice(7));return}
@@ -1520,46 +1523,98 @@ APP.uregion=async(uid,r)=>{await store.setUser(uid,{region:r,commune:""});toast(
 APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["لم تُحدَّد مديرية: لن يستطيع الكتابة في باماكو","Aucune direction : écriture impossible à Bamako"]))};
 
 /* ---------- الخريطة ---------- */
-let mapObj=null,mapCat="",mapLayer=null;
+let mapObj=null,mapLayer=null,mapEpoch=0,mapNearEpoch=0;
+const mapFilters={category:"",region:"",commune:"",quarter:"",query:"",status:"verified"};
+const mapText=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase().trim();
+function mapGps(v){
+ if(typeof v!=="string")return null;
+ const m=v.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)$/);
+ if(!m)return null;
+ const g=[Number(m[1]),Number(m[2])];
+ return g.every(Number.isFinite)&&Math.abs(g[0])<=90&&Math.abs(g[1])<=180&&!(g[0]===0&&g[1]===0)?g:null;
+}
+function mapFilterRows(rows,f,allowPending=false,translate=v=>v){
+ const q=mapText(f.query);
+ return rows.filter(({c,x})=>c!=="duat"&&(allowPending&&f.status==="all"||x.status==="verified")&&(!f.category||c===f.category)&&(!f.region||x.region===f.region)&&(!f.commune||x.commune===f.commune)&&(!f.quarter||x.quarter===f.quarter)&&(!q||mapText([x.name,x.name_fr,x.code,x.region,translate(x.region),x.commune,translate(x.commune),x.city,x.quarter,x.landmark].filter(Boolean).join(" ")).includes(q)));
+}
+function mapDistance(a,b){
+ const r=Math.PI/180,dlat=(b[0]-a[0])*r,dlon=(b[1]-a[1])*r;
+ const h=Math.sin(dlat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dlon/2)**2;
+ return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
+}
+function mapNearest(rows,point){return rows.map(({c,x})=>{const g=mapGps(x.gps);return g?{c,x,g,km:mapDistance(point,g)}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,10)}
+const mapAllowPending=()=>!!me&&canRead()&&me.role!=="guest";
+const mapSource=()=>canRead()?allRows().filter(({c})=>c!=="duat"):[];
+const mapRows=()=>mapFilterRows(mapSource(),mapFilters,mapAllowPending(),tv);
+const mapHash=(c,id)=>"#i/"+c+"/"+encodeURIComponent(id);
+function mapCleanup(){mapEpoch++;mapNearEpoch++;if(mapObj){try{mapObj.remove()}catch(e){}mapObj=null;mapLayer=null}}
+function mapOptions(id,label,options,value,display=v=>v){
+ return '<label for="'+id+'">'+esc(label)+'<select id="'+id+'"><option value="">'+esc(L(["الكل","Tous"]))+'</option>'+options.map(v=>'<option value="'+esc(v)+'" '+(v===value?"selected":"")+'>'+esc(display(v))+'</option>').join("")+'</select></label>';
+}
 function renderMap(){
-  const all=allRows(),withGps=all.filter(({x})=>parseGps(x.gps));
-  return `<div class="tools"><div class="chips">${[["","🗂️ "+t("mapAll")],...ORDER.map(c=>[c,CATS[c].ic+" "+co(c)])].map(([k,l])=>`<button class="chip ${mapCat===k?"on":""}" onclick="APP.mapCat('${k}')">${l}</button>`).join("")}</div>
-   <button class="bp" onclick="APP.near()">${t("nearMe")}</button></div>
-   <div id="nearList"></div><div id="map"></div>${all.length-withGps.length?`<div class="hint" style="margin-top:6px">ℹ️ ${t("noGps",{n:fmt(all.length-withGps.length)})}</div>`:""}`;
+ const source=mapSource();
+ if(!mapAllowPending())mapFilters.status="verified";
+ const rows=source.filter(({c,x})=>(mapAllowPending()&&mapFilters.status==="all"||x.status==="verified")&&(!mapFilters.category||c===mapFilters.category));
+ const uniq=arr=>[...new Set(arr.filter(v=>typeof v==="string"&&v.trim()))].sort((a,b)=>a.localeCompare(b,LANG));
+ const inRegion=rows.filter(({x})=>!mapFilters.region||x.region===mapFilters.region);
+ const inCommune=inRegion.filter(({x})=>!mapFilters.commune||x.commune===mapFilters.commune);
+ return '<div class="sec nm-head"><h2>📍 '+esc(L(["الخريطة الوطنية للمؤسسات","Carte nationale des institutions"]))+'</h2><p class="hint">'+esc(L(["ابحث حسب الاسم أو الموقع. تظهر المؤسسات الموثقة افتراضيًا؛ الإحداثيات غير المسجلة لا تُقدّر.","Recherchez par nom ou lieu. Les fiches vérifiées sont affichées par défaut ; aucune coordonnée manquante n’est estimée."]))+'</p><div class="fg nm-filters">'+
+ '<label class="full" for="nm-query">'+esc(L(["الاسم أو الرقم أو الحي","Nom, numéro ou quartier"]))+'<input id="nm-query" value="'+esc(mapFilters.query)+'" autocomplete="off" placeholder="'+esc(L(["بحث في المؤسسات","Rechercher une institution"]))+'"></label>'+
+ mapOptions("nm-category",L(["نوع المؤسسة","Type d’institution"]),ORDER.filter(c=>c!=="duat"),mapFilters.category,co)+
+ mapOptions("nm-region",L(["الإقليم / المقاطعة","Région / district"]),uniq([...REGIONS,...rows.map(({x})=>x.region)]),mapFilters.region,tv)+
+ mapOptions("nm-commune",L(["المديرية / الدائرة","Direction / cercle"]),uniq(inRegion.map(({x})=>x.commune)),mapFilters.commune,tv)+
+ mapOptions("nm-quarter",L(["الحي","Quartier"]),uniq(inCommune.map(({x})=>x.quarter)),mapFilters.quarter)+
+ (mapAllowPending()?'<label for="nm-status">'+esc(L(["حالة الاعتماد","Validation"]))+'<select id="nm-status"><option value="verified" '+(mapFilters.status==="verified"?"selected":"")+'>'+esc(t("verified"))+'</option><option value="all" '+(mapFilters.status==="all"?"selected":"")+'>'+esc(L(["كل السجلات المسموح بها","Toutes les fiches autorisées"]))+'</option></select></label>':'')+
+ '</div><div class="tools"><button class="bs" id="nm-reset">'+esc(L(["إعادة ضبط البحث","Réinitialiser"]))+'</button><button class="bp" id="nm-near">'+esc(t("nearMe"))+'</button></div><div id="nm-count" class="nm-count" role="status"></div></div><div id="nearList"></div><div id="map" aria-label="'+esc(L(["خريطة المؤسسات","Carte des institutions"]))+'"></div><div id="nm-map-message" class="hint" role="status"></div><div id="nm-results"></div>';
+}
+function mapRenderResults(){
+ const node=$("#nm-results"),count=$("#nm-count");if(!node||!count)return;
+ const rows=mapRows(),located=rows.filter(({x})=>mapGps(x.gps)),missing=rows.length-located.length;
+ count.textContent=L(["المؤسسات: ","Institutions : "])+fmt(rows.length)+" · "+L(["على الخريطة: ","Localisées : "])+fmt(located.length)+" · "+L(["دون موقع صالح: ","Sans coordonnées valides : "])+fmt(missing);
+ const sorted=rows.slice().sort((a,b)=>String(a.x.name||"").localeCompare(String(b.x.name||""),LANG));
+ const row=({c,x})=>{const g=mapGps(x.gps);return '<div class="nm-result"><div><b>'+esc(CATS[c].ic+" "+String(x.name||""))+'</b><small>'+esc(locLine(x))+'</small><small>'+esc(x.status==="verified"?t("verified"):t("pending"))+' · '+esc(g?L(["محدد الموقع","Localisée"]):L(["الموقع غير مسجل أو غير صالح","Coordonnées absentes ou invalides"]))+'</small></div><div><a class="bs btnl" href="'+esc(mapHash(c,x.id))+'">'+esc(L(["فتح السجل","Ouvrir"]))+'</a>'+(g?'<button class="bs nm-focus" data-cat="'+esc(c)+'" data-id="'+esc(x.id)+'">'+esc(L(["على الخريطة","Sur la carte"]))+'</button>':'')+'</div></div>'};
+ const pageSize=50;
+ let visible=pageSize;
+ const paint=()=>{node.innerHTML='<div class="sec"><h3>'+esc(L(["نتائج البحث","Résultats"]))+'</h3>'+(sorted.length?sorted.slice(0,visible).map(row).join(""):'<div class="empty">'+esc(L(["لا توجد مؤسسات مطابقة","Aucune institution correspondante"]))+'</div>')+(sorted.length>visible?'<button class="bs" id="nm-more">'+esc(L(["عرض المزيد","Afficher plus"]))+'</button>':'')+'</div>';
+ const more=$("#nm-more");if(more)more.onclick=()=>{visible+=pageSize;paint()};
+ node.querySelectorAll(".nm-focus").forEach(b=>b.onclick=()=>{const found=mapRows().find(({c,x})=>c===b.dataset.cat&&x.id===b.dataset.id);const g=found&&mapGps(found.x.gps);if(g&&mapObj){mapObj.setView(g,15);$("#map")?.scrollIntoView({block:"center"})}else if(g){$("#nm-map-message").textContent=L(["الخريطة غير متاحة؛ يمكنك فتح سجل المؤسسة.","Carte indisponible ; ouvrez la fiche de l’institution."])}});
+ };paint();
 }
 async function afterMap(){
-  const el=$("#map");if(!el)return;
-  try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")}catch(e){el.innerHTML=`<div class="empty">${t("mapLoadErr")}</div>`;return}
-  if(mapObj){mapObj.remove();mapObj=null}
-  mapObj=L_.map(el,{zoomControl:true}).setView([17.2,-3.5],5);
-  L_.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(mapObj);
-  drawMarkers();
+ const el=$("#map");if(!el)return;mapCleanup();const epoch=mapEpoch;
+ const active=()=>view==="map"&&mapEpoch===epoch&&el.isConnected&&$("#map")===el&&canRead();
+ const filters={category:"nm-category",region:"nm-region",commune:"nm-commune",quarter:"nm-quarter",status:"nm-status"};
+ for(const [k,id] of Object.entries(filters)){const node=$("#"+id);if(node)node.onchange=()=>{mapFilters[k]=node.value;if(["category","status"].includes(k)){mapFilters.region="";mapFilters.commune="";mapFilters.quarter=""}else if(k==="region"){mapFilters.commune="";mapFilters.quarter=""}else if(k==="commune")mapFilters.quarter="";render()}}
+ $("#nm-query").oninput=e=>{mapFilters.query=e.target.value;mapNearEpoch++;$("#nearList").innerHTML="";mapRenderResults();drawMarkers()};
+ $("#nm-reset").onclick=()=>{Object.assign(mapFilters,{category:"",region:"",commune:"",quarter:"",query:"",status:"verified"});render()};
+ $("#nm-near").onclick=()=>APP.near();
+ mapRenderResults();
+ try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");if(!active())return;
+ mapObj=window.L.map(el,{zoomControl:true,preferCanvas:true}).setView([17.2,-3.5],5);
+ const tiles=window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapObj);
+ tiles.on("tileerror",()=>{if(active())$("#nm-map-message").textContent=L(["تعذر تحميل بعض أجزاء الخريطة؛ قائمة النتائج متاحة.","Certaines tuiles sont indisponibles ; la liste reste accessible."])});
+ drawMarkers();
+ }catch(e){if(active()){$("#nm-map-message").textContent=L(["الخريطة غير متاحة حاليًا؛ استخدم قائمة النتائج.","Carte indisponible ; utilisez la liste des résultats."]);el.innerHTML='<div class="empty">'+esc(t("mapLoadErr"))+'</div>'}}
 }
-const L_={map:(...a)=>window.L.map(...a),tileLayer:(...a)=>window.L.tileLayer(...a)};
 function drawMarkers(){
-  if(!mapObj)return;if(mapLayer)mapLayer.remove();mapLayer=window.L.layerGroup().addTo(mapObj);
-  const pts=[];
-  allRows().filter(({c})=>!mapCat||c===mapCat).forEach(({c,x})=>{const g=parseGps(x.gps);if(!g)return;pts.push(g);
-    window.L.circleMarker(g,{radius:8,color:"#fff",weight:2,fillColor:CATCOL[c],fillOpacity:.95}).addTo(mapLayer)
-     .bindPopup(`<b>${CATS[c].ic} ${esc(x.name)}</b><br>${esc(locLine(x))}<br><a href="#i/${c}/${esc(x.id)}">${t("openCard")} ←</a>`)});
-  if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14});
+ if(!mapObj)return;if(mapLayer)mapLayer.remove();mapLayer=window.L.layerGroup().addTo(mapObj);
+ const pts=[];
+ for(const {c,x} of mapRows()){const g=mapGps(x.gps);if(!g)continue;pts.push(g);window.L.circleMarker(g,{radius:7,color:"#fff",weight:2,fillColor:CATCOL[c]||"#0f5132",fillOpacity:.9}).addTo(mapLayer).bindPopup('<b>'+esc(CATS[c].ic+" "+String(x.name||""))+'</b><br>'+esc(locLine(x))+'<br><a href="'+esc(mapHash(c,x.id))+'">'+esc(t("openCard"))+'</a>')}
+ if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14});else mapObj.setView([17.2,-3.5],5);
 }
-APP.mapCat=k=>{mapCat=k;document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b.getAttribute("onclick")===`APP.mapCat('${k}')`));drawMarkers()};
 APP.near=()=>{
-  const box=$("#nearList");box.innerHTML=`<div class="nearbox"><div class="count">${t("nearWait")}</div></div>`;
-  box.scrollIntoView({behavior:"smooth",block:"center"});
-  navigator.geolocation.getCurrentPosition(p=>{
-    const me2=[p.coords.latitude,p.coords.longitude];
-    const d=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
-    const list=allRows().filter(({c})=>!mapCat||c===mapCat).map(({c,x})=>{const g=parseGps(x.gps);return g?{c,x,km:d(me2,g)}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,10);
-    if(mapObj){window.L.circleMarker(me2,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);
-      const near3=list.slice(0,3).map(r=>parseGps(r.x.gps));
-      try{mapObj.fitBounds([me2,...near3],{padding:[40,40],maxZoom:15})}catch(e){mapObj.setView(me2,13)}
-      if(near3[0])window.L.polyline([me2,near3[0]],{color:"#d23",weight:3,dashArray:"6 8"}).addTo(mapLayer)}
-    box.innerHTML=list.length?`<div class="nearbox"><div class="sech" style="margin-top:0"><h3>📍 ${t("nearest")} (${fmt(list.length)})</h3></div><div class="list">${list.map(({c,x,km},i)=>`<div class="nr${i?"":" nr1"}">${i?"":`<div class="nrb">${L(["🥇 الأقرب إليك","🥇 Le plus proche"])}</div>`}${card(c,x,true).replace('<h3>',`<span class="km">${km<1?fmt(Math.round(km*1000))+" m":fmt(Math.round(km*10)/10)+" "+t("km")}</span><h3>`)}</div>`).join("")}</div></div>`
-      :`<div class="nearbox"><div class="empty">${L(["لا توجد مؤسسات مسجَّل موقعها في هذا التصنيف","Aucune institution géolocalisée dans cette catégorie"])}</div></div>`;
-    box.scrollIntoView({behavior:"smooth",block:"start"});
-  },()=>{box.innerHTML=`<div class="nearbox"><div class="banner">${t("nearErr")}</div></div>`;box.scrollIntoView({behavior:"smooth",block:"center"})},{enableHighAccuracy:true,timeout:15000});
+ const box=$("#nearList");if(view!=="map"||!box||!canRead())return;const epoch=++mapNearEpoch;
+ const active=()=>view==="map"&&mapNearEpoch===epoch&&box.isConnected&&canRead();
+ const error=()=>{if(active())box.textContent=t("nearErr")};
+ if(!navigator.geolocation){error();return}
+ box.textContent=t("nearWait");
+ navigator.geolocation.getCurrentPosition(p=>{
+  if(!active())return;const point=[p.coords.latitude,p.coords.longitude];
+  if(!point.every(Number.isFinite)){error();return}
+  const list=mapNearest(mapRows(),point);
+  if(mapObj&&mapLayer){drawMarkers();window.L.circleMarker(point,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);mapObj.fitBounds([point,...list.slice(0,3).map(z=>z.g)],{padding:[40,40],maxZoom:15})}
+  box.innerHTML='<div class="nearbox"><h3>'+esc(t("nearest"))+'</h3><p class="hint">'+esc(L(["المسافة بخط مستقيم وليست مسافة الطريق. لا يُحفظ موقعك.","Distance à vol d’oiseau, non routière. Votre position n’est pas enregistrée."]))+'</p>'+list.map(({c,x,km})=>'<div class="nm-result"><a href="'+esc(mapHash(c,x.id))+'">'+esc(CATS[c].ic+" "+String(x.name||""))+'</a><b>'+esc(km<1?fmt(Math.round(km*1000))+" m":fmt(Math.round(km*10)/10)+" km")+'</b></div>').join("")+(list.length?"":'<p>'+esc(L(["لا توجد نتائج محددة الموقع.","Aucun résultat géolocalisé."]))+'</p>')+'</div>';
+ },error,{enableHighAccuracy:false,timeout:15000,maximumAge:0});
 };
 
 /* ---------- الرسوم ---------- */
@@ -2940,7 +2995,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="89";
+const APP_VERSION="90";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
