@@ -38,4 +38,9 @@ check('existing QR route used',()=>assert.ok(app.includes('const mapHash=(c,id)=
 check('async route and geolocation guard',()=>assert.ok(app.includes('mapEpoch===epoch&&el.isConnected')&&app.includes('mapNearEpoch===epoch&&box.isConnected')));
 check('list works before tiles',()=>assert.ok(app.includes('mapRenderResults();\n try{loadCss')));
 check('straight line disclosed',()=>assert.ok(app.includes('المسافة بخط مستقيم وليست مسافة الطريق')));
+const dirs=JSON.parse(app.match(/const DIRECTORATES=(\[[^\n;]+\]);/)[1]);
+const choices=new Function(app.slice(app.indexOf('function mapCommuneChoices('),app.indexOf('function mapOptions('))+';return mapCommuneChoices')();
+check('all eight organizational communes even without data',()=>assert.deepEqual(choices('مقاطعة باماكو',[],dirs),dirs));
+check('Kalaban Coro and Moribabougou N’Gabacoro retained',()=>{assert.ok(dirs.includes('مديرية كالابان كورو'));assert.ok(dirs.includes('مديرية موريبابوغو وانغاباكورو'))});
+check('duplicate communes removed',()=>assert.equal(choices('مقاطعة باماكو',[dirs[0]],dirs).length,8));
 console.log(n+' national map checks passed');
