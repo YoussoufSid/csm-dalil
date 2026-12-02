@@ -3177,17 +3177,20 @@ async function checkUpdate(manual=false){
 APP.update=()=>hardRefresh(_targetVersion,true);
 APP.checkUpdate=()=>checkUpdate(true);
 syncUpdateUI();
+function repairOfflineShell(){
+ try{const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage("ensure-shell")}catch(e){}
+}
 if("serviceWorker" in navigator&&location.protocol!=="file:"){
- navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{_swReg=r;r.update().catch(()=>{})}).catch(()=>{});
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{_swReg=r;repairOfflineShell();r.update().catch(()=>{})}).catch(()=>{});
  // Version verification, not authentication or controller ownership, authorizes reload.
- navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_refreshing){_lastCheck=0;checkUpdate(false)}});
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{repairOfflineShell();if(!_refreshing){_lastCheck=0;checkUpdate(false)}});
 }
 setTimeout(()=>checkUpdate(false),1500);
 setInterval(()=>checkUpdate(false),5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true);checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
 addEventListener("pageshow",()=>checkUpdate(false));
 addEventListener("focus",()=>checkUpdate(false));
-addEventListener("online",()=>{_lastCheck=0;checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
+addEventListener("online",()=>{repairOfflineShell();_lastCheck=0;checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
 const requestedUpdate=ls.get("csm-justupd","");
 if(requestedUpdate){
  ls.set("csm-justupd","");
