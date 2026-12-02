@@ -1073,7 +1073,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
   $("#frm").onsubmit=async e=>{
     e.preventDefault();
     const again=e.submitter&&e.submitter.value==="again";
-    const o=c==="mosques"&&id?mosqueBase(x):{};let phone="";
+    const o=c==="mosques"&&id?mosqueBase(x):{};let phone="",phoneChanged=false;
     document.querySelectorAll(".fg .bad").forEach(n=>n.classList.remove("bad"));
     for(const f of fs){
       const el=$("#f_"+f.k);if(!el)continue;let v;
@@ -1081,6 +1081,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
         const rawValue=mosqueRaw(f,el),changed=!id||mosqueChanged(mosqueInitial[f.k],rawValue);
         if(f.req&&!rawValue){$("#ferr").textContent=t("fill")+L(f.l);$("#w_"+f.k).classList.add("bad");el.focus();return}
         if(changed){const invalid=mosqueValidation(f.k,rawValue);if(invalid){const messages={name:["اسم المسجد لا يتجاوز ٢٠٠ حرف.","Le nom ne doit pas dépasser 200 caractères."],capacity:["السعة عدد صحيح موجب أو تُترك فارغة.","La capacité doit être un entier positif ou rester vide."],founded:["أدخل سنة تأسيس صحيحة أو اتركها فارغة.","Saisissez une année valide ou laissez vide."],gps:["أدخل إحداثيين صحيحين: خط العرض ثم خط الطول.","Saisissez deux coordonnées valides : latitude puis longitude."]};$("#ferr").textContent=L(messages[invalid]);const more=el.closest("details");if(more)more.open=true;$("#w_"+f.k).classList.add("bad");el.focus();return}}
+        if(f.priv)phoneChanged=changed;
         if(!changed&&!f.priv)continue;
       }
       if(f.t==="chk")v=[...el.querySelectorAll("input:checked")].map(i=>i.value);
@@ -1114,12 +1115,12 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
     if(me.commune&&me.region===BAMAKO&&!isAdmin()){o.region=BAMAKO;o.commune=me.commune}
     const nid=id||newId();
     try{
-      await store.save(c,nid,o);if(phone||(isAdmin()&&id))await store.savePhone(c,nid,phone);
+      await store.save(c,nid,o);if(c==="mosques"?(phoneChanged&&(!!phone||(isAdmin()&&!!id))):(phone||(isAdmin()&&id)))await store.savePhone(c,nid,phone);
       if(photoData)await store.savePhoto(pkey(c,nid),photoData);
       logAct(id?"edit":"add",c,nid,o.name,id?x:null);
       ls.set("csm-lastloc",{region:o.region,commune:o.commune,quarter:o.quarter});
       toast(navigator.onLine?t("saved"):t("savedOffline"));
-      if(!id)ls.set(c==="mosques"?mosqueDraftKey(me.uid):"csm-draft-"+c,null);if(again)APP.form(c);else dlg.close();
+      if(!id){if(c==="mosques")e.target.dataset.saved="1";ls.set(c==="mosques"?mosqueDraftKey(me.uid):"csm-draft-"+c,null)}if(again)APP.form(c);else dlg.close();
     }catch(err){$("#ferr").textContent=errMsg(err)}
   };
   if(!dlg.open)dlg.showModal();
@@ -2127,7 +2128,7 @@ addEventListener("hashchange",()=>document.body.classList.remove("open"));
     bar.querySelector(".bp").onclick=()=>{const rg=$("#f_region");if(d.f_region&&rg&&!rg.disabled){rg.value=d.f_region;rg.onchange&&rg.onchange({target:rg})}
       Object.entries(d).forEach(([k,v])=>{if(k.endsWith("[]")){f.querySelectorAll(`input[type=checkbox][id="${k.slice(0,-2)}"]`).forEach(el=>el.checked=v.includes(el.value));return}if(k==="f_region")return;const el=document.getElementById(k);if(el&&!el.disabled&&!(c==="mosques"&&k==="f_phone"))el.value=v});bar.remove()};
     bar.querySelector(".bs").onclick=()=>{ls.set(key,null);bar.remove()}}
-  let tm;f.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{const o=grab();if(o.f_name)ls.set(key,o)},600)})}}
+  let tm;f.addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>{if(c==="mosques"&&f.dataset.saved==="1")return;const o=grab();if(o.f_name)ls.set(key,o)},600)})}}
 // الوضع الليلي
 const applyDark=on=>{document.documentElement.classList.toggle("dark",!!on);const b=$("#darkb");if(b)b.textContent=on?"☀️":"🌙"};
 APP.dark=()=>{const on=!document.documentElement.classList.contains("dark");ls.set("csm-dark",on);applyDark(on)};
