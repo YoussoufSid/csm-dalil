@@ -11,7 +11,7 @@ try{
  for(const [label,viewport] of [['mobile',{width:390,height:844}],['desktop',{width:1366,height:900}]]){
   const ctx=await browser.newContext({viewport,geolocation:{latitude:12.60,longitude:-8.0},permissions:['geolocation']});
   const page=await ctx.newPage(),errors=[],external=[];
-  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('pageerror',e=>{errors.push(String(e));console.error('BROWSER_EXCEPTION '+String(e.stack||e).slice(0,2000))});
   await page.route('**/*',r=>{if(r.request().url().startsWith(url))return r.continue();external.push(r.request().url());return r.abort()});
   let n=0;const check=(name,ok)=>{assert.ok(ok,label+' '+name);n++;console.log('PASS '+label+' '+name)};
   const start=async path=>{await page.goto(url+path);await page.waitForFunction(()=>typeof APP!=='undefined'&&typeof APP.previewRole==='function');const gate=page.locator('.g-go');if(await gate.isVisible()){await gate.click();await page.locator('#gate').waitFor({state:'detached'})}};
@@ -56,7 +56,7 @@ try{
   await start('');await role('admin');await map();await page.locator('#nm-map-message:not(:empty)').waitFor();
   check('external map unavailable fallback',await results().count()===3);
   check('fallback search works',await page.locator('#nm-query').fill('TEST-M-001').then(()=>results().count())===1);
-  check('no JavaScript exceptions',errors.length===0);
+  check('no JavaScript exceptions: '+errors.join(' | '),errors.length===0);
   check('no external requests',external.length===0);
   console.log(label+': '+n+' map browser checks passed');await ctx.close();
  }
