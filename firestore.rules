@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الثالث عشر (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، وفي باماكو لا بد لكل مشرف ومندوب من مديرية، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
+// قواعد أمان «دليل المؤسسات السنية في مالي» — الإصدار الخامس عشر (مسودة للمراجعة) (مشرف/مندوب مخصّص لمديرية في باماكو، وهي تشمل السجلات والمكاتب والبلاغات والهواتف، وفي باماكو لا بد لكل مشرف ومندوب من مديرية، الصور مقيّدة بإقليم السجل، السجل يُنسب لكاتبه، إقليم السجل ثابت لمشرف الإقليم) (صلاحية مطلقة للمالك + مكاتب التجمع + اللجنة الإدارية + البطاقات)
 // الأدوار: pending · viewer · contributor · regadmin (مشرف إقليم) · admin (مشرف عام)
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -80,7 +80,8 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 800
         && request.resource.data.get('contact','') is string && request.resource.data.get('contact','').size() <= 80
         && request.resource.data.get('name','') is string && request.resource.data.get('name','').size() <= 160;
-      allow read, update: if isAdmin() || regZone(resource.data);
+      allow read: if isAdmin() || regZone(resource.data);
+      allow update: if isAdmin() || (regZone(resource.data) && regZone(request.resource.data));
       allow delete: if isAdmin();
     }
     // سجل التعديلات: يُكتب ولا يُعدَّل
@@ -123,7 +124,7 @@ service cloud.firestore {
       // أعضاء اللجنة الإدارية يطّلعون على جميع المكاتب
       // المكاتب: المشرف العام ونوابه، ومشرف الإقليم لإقليمه فقط، وأعضاء اللجنة الإدارية اطلاعاً. المندوب محجوب عنها
       allow read: if isAdmin() || regZone(resource.data)
-        || (hasProfile() && me().role in ['viewer','contributor','regadmin'] && me().get('adminCommittee', false) == true);
+        || (ok() && me().role in ['viewer','contributor','regadmin'] && me().get('adminCommittee', false) == true);
       allow create: if (isAdmin() || regZone(request.resource.data))
         && request.resource.data.name is string
         && request.resource.data.status == 'pending';
@@ -138,6 +139,44 @@ service cloud.firestore {
       allow create: if isAdmin();
       allow update: if isAdmin();
       allow delete: if isAdmin();
+    }
+    // V15 draft: private mosque profiles are never part of the public record.
+    function validMosqueMember(m) {
+      return m is map && m.keys().hasAll(['name','phone','title'])
+        && m.keys().hasOnly(['name','phone','title'])
+        && m.name is string && m.name.size() <= 160
+        && m.phone is string && m.phone.size() <= 40
+        && m.title is string && m.title.size() <= 100;
+    }
+    function validMosqueAdmin(d) {
+      return d.keys().hasAll(['deputyImam','members','revision','updatedBy','updatedAt'])
+        && d.keys().hasOnly(['deputyImam','members','revision','updatedBy','updatedAt'])
+        && d.deputyImam is string && d.deputyImam.size() <= 160
+        && d.revision is int && d.revision > 0
+        && d.updatedBy == request.auth.uid
+        && d.updatedAt is string && d.updatedAt.size() == 24
+        && d.members is map
+        && d.members.keys().hasAll(['president','secretary','treasurer','media','externalRelations','other1','other2','other3'])
+        && d.members.keys().hasOnly(['president','secretary','treasurer','media','externalRelations','other1','other2','other3'])
+        && validMosqueMember(d.members.president)
+        && validMosqueMember(d.members.secretary)
+        && validMosqueMember(d.members.treasurer)
+        && validMosqueMember(d.members.media)
+        && validMosqueMember(d.members.externalRelations)
+        && validMosqueMember(d.members.other1)
+        && validMosqueMember(d.members.other2)
+        && validMosqueMember(d.members.other3);
+    }
+    match /mosque_admin/{mosqueId} {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isAdmin() && exists(/databases/$(database)/documents/mosques/$(mosqueId))
+        && validMosqueAdmin(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if isAdmin() && exists(/databases/$(database)/documents/mosques/$(mosqueId))
+        && validMosqueAdmin(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1;
+      // Retain the private document until a retention/backup policy is approved.
+      allow delete: if false;
     }
     match /{cat}/{id} {
       allow read: if isCat(cat) && (isViewer() || resource.data.status == 'verified');

@@ -665,6 +665,20 @@ html.dark .numc{background:#17211c;border-color:#2a3a31}
 .askchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.askf{display:flex;gap:8px}.askf input{flex:1}
 .prv{background:#fff;border:1px solid #e3e8e4;border-radius:12px;padding:10px 14px;margin:8px 0}.prv p{margin:4px 0 0;line-height:1.8}
 html.dark .ab.bot,html.dark .prv,html.dark .rpc{background:#17211c;border-color:#2a3a31}html.dark .askchat{background:rgba(255,255,255,.04)}
+
+/* V89 mosque identity — responsive, printable, public data only */
+.mosque-identity{color:#18352a;background:#fff;padding:clamp(12px,3vw,24px);border:1px solid #d9e5dc;overflow:hidden;overflow-wrap:anywhere}
+.mi-head{display:flex;gap:10px;align-items:center;border-bottom:3px double #b8892b;padding-bottom:12px;text-align:center}
+.mi-head img{width:58px;height:58px;object-fit:contain;flex-shrink:0}.mi-head .mi-flag{width:32px;height:auto}
+.mi-head div{flex:1;min-width:0}.mi-head b,.mi-head small{display:block;color:#0f5132}.mi-head b{font-size:clamp(15px,3vw,20px)}.mi-head small{font-size:12px}
+.mi-type{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0;font-size:14px;font-weight:700;flex-wrap:wrap}
+.mi-title{text-align:center;padding:8px 0}.mi-title h2{font-size:clamp(22px,5vw,32px);margin:0;color:#0f5132}.mi-title p{margin:6px 0}
+.mi-code{text-align:center;background:#edf5ee;border:1px solid #d9e5dc;border-radius:9px;padding:10px;margin:8px 0 14px;color:#0f5132}.mi-code small,.mi-code strong{display:block}.mi-code strong{font-size:20px;letter-spacing:.03em}
+.mi-photo img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:8px;margin-bottom:12px}
+.mi-details{margin:12px 0}.mi-details dd{min-width:0;overflow-wrap:anywhere}.mi-footer{display:flex;gap:14px;align-items:center;border-top:1px dashed #b8892b;padding-top:12px;flex-wrap:wrap}.mi-footer>div:last-child{flex:1;min-width:150px}.mi-footer #qr{background:#fff;color:#111;min-width:110px}.mi-footer #qr svg{display:block;max-width:150px;height:auto}.mi-url{display:block;word-break:break-all;margin-top:5px;font-size:10px}.mi-disclaimer{color:#52695a;font-size:11px;text-align:center;margin-top:14px}
+html.dark .mosque-identity,html.dark .mosque-identity .det{color:#18352a;background:#fff}html.dark .mosque-identity .hint{color:#52695a}
+@media print{.mosque-identity{border:1px solid #d9e5dc!important;padding:12mm!important;max-width:180mm;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.mi-code,.mi-head{print-color-adjust:exact;-webkit-print-color-adjust:exact}.mi-photo img{max-height:120px}}
+
 </style>
 </head>
 <body>
