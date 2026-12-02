@@ -1,0 +1,29 @@
+name: V87 standalone preview
+on:
+  push:
+    branches: [preview/v87-local-demo]
+  pull_request:
+    branches: [review/v87-safe-hardening]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/preview/v87-local-demo' || (github.event_name == 'pull_request' && github.head_ref == 'preview/v87-local-demo' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node tools/build-v87-preview.mjs
+      - name: Upload standalone preview (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSM-V87-PREVIEW
+          path: preview-output/CSM-V87-PREVIEW.html
+          if-no-files-found: error
+          retention-days: 7
