@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (!host || !/^(127\.0\.0\.1|localhost):\d+$/.test(host)) throw new Error('Local emulator required');
@@ -71,6 +71,36 @@ try {
   await test('delegate cannot read private contact',false,getDoc(doc(d,'contacts','mosques__own')));
   await test('viewer cannot promote self',false,updateDoc(doc(v,'users','viewer'),{role:'admin'}));
   await test('admin cannot grant admin role',false,updateDoc(doc(a,'users','viewer'),{role:'admin'}));
-  assert.equal(count,32);
+  // All private fixtures are synthetic; no personal data.
+  const pm=(db,id='own')=>doc(db,'mosque_admin',id);
+  const roles=['president','secretary','treasurer','media','externalRelations','other1','other2','other3'];
+  const members=Object.fromEntries(roles.map(k=>[k,{name:'',phone:'',title:''}]));
+  members.president={name:'Fictional member',phone:'00000000',title:''};
+  const privateRow={deputyImam:'Fictional deputy',members,revision:1,updatedBy:'admin',updatedAt:'2026-12-02T00:00:00.000Z'};
+  await test('admin creates separate profile',true,setDoc(pm(a),privateRow));
+  await test('admin reads profile',true,getDoc(pm(a)));
+  await test('guest cannot read private profile',false,getDoc(pm(guest)));
+  await test('viewer cannot read private profile',false,getDoc(pm(v)));
+  await test('delegate cannot read private profile',false,getDoc(pm(d)));
+  await test('supervisor cannot read private profile',false,getDoc(pm(s)));
+  await test('pending cannot read private profile',false,getDoc(pm(p)));
+  await test('suspended supervisor cannot read private profile',false,getDoc(pm(as('suspended'))));
+  await test('committee observer cannot read private profile',false,getDoc(pm(as('committee'))));
+  await test('admin list denied',false,getDocs(collection(a,'mosque_admin')));
+  await test('delegate cannot write private profile',false,updateDoc(pm(d),{revision:2,updatedBy:'delegate'}));
+  await test('supervisor cannot write private profile',false,updateDoc(pm(s),{revision:2,updatedBy:'supervisor'}));
+  await test('admin cannot create orphan profile',false,setDoc(pm(a,'absent'),privateRow));
+  await test('admin cannot forge updater',false,updateDoc(pm(a),{revision:2,updatedBy:'other'}));
+  await test('admin cannot skip revision',false,updateDoc(pm(a),{revision:3}));
+  await test('admin cannot reuse revision',false,updateDoc(pm(a),{deputyImam:'stale'}));
+  await test('reject unknown document field',false,updateDoc(pm(a),{revision:2,extra:'invalid'}));
+  await test('reject unknown committee role',false,updateDoc(pm(a),{revision:2,'members.extra':{name:'',phone:'',title:''}}));
+  await test('reject long phone',false,updateDoc(pm(a),{revision:2,'members.president.phone':'0'.repeat(41)}));
+  await test('reject nonstring name',false,updateDoc(pm(a),{revision:2,'members.president.name':42}));
+  await test('admin updates next revision',true,updateDoc(pm(a),{revision:2,deputyImam:'Fictional edited deputy'}));
+  await test('admin cannot delete before retention decision',false,deleteDoc(pm(a)));
+  await test('public mosque remains independent',true,getDoc(m(guest,'verified')));
+  const pub=await getDoc(m(a,'own'));assert.equal(pub.data().deputyImam,undefined);assert.equal(pub.data().members,undefined);
+  assert.equal(count,55);
   console.log(count+' emulator assertions passed');
 } finally { await env.cleanup(); }

@@ -31,7 +31,7 @@ async function regression(app,sw,version,rules){
   let me=null,view="home",phones={},users=[],logs=[],news=[],reports=[],cards=[],pendingWrites=0;
   const BAMAKO="مقاطعة باماكو",OWNER_EMAIL="owner@example.invalid",ALLC=["mosques","offices"],ORDER=[...ALLC],data={mosques:[],offices:[]},raw={mosques:[],offices:[]},CONFIG={};
   const location={hash:"#home"},dlg={open:false,close(){this.open=false}};
-  const render=()=>{},renderAuth=()=>{},syncBadge=()=>{},keepRec=()=>true,applyScope=()=>{},toast=()=>{},errMsg=e=>String(e),t=k=>k,authMsg=()=>{},authErr=e=>e;
+  const closePrivateMosque=()=>{},render=()=>{},renderAuth=()=>{},syncBadge=()=>{},keepRec=()=>true,applyScope=()=>{},toast=()=>{},errMsg=e=>String(e),t=k=>k,authMsg=()=>{},authErr=e=>e;
   ${helpers}
   const syncOrder=()=>{},canIssue=()=>isAdmin();
   const mockAuth={currentUser:null};let authCallback;
@@ -54,7 +54,7 @@ async function regression(app,sw,version,rules){
   mockAuth.currentUser=null;await authCallback(null);assert(!watcher.active&&me===null,"logout stops watcher");
   st.guest();assert(me.role==="guest"&&Object.keys(phones).length===0,"guest starts clean");
   })();`)(assert);
-  assert(JSON.parse(version).v==="87"&&app.includes('APP_VERSION="87"')&&sw.includes('VERSION = "csm-v87"'),"version parity");
+  assert(JSON.parse(version).v==="88"&&app.includes('APP_VERSION="88"')&&sw.includes('VERSION = "csm-v88"'),"version parity");
   assert(sw.includes('^csm-v[0-9]+$')&&app.includes('^csm-v[0-9]+$'),"cache scope");
   assert(rules.includes("|| (ok() && me().role in ['viewer','contributor','regadmin']"),"active committee rule");
   assert(rules.includes("allow update: if isAdmin() || (regZone(resource.data) && regZone(request.resource.data));"),"report scope rule");
