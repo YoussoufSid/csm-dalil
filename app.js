@@ -1684,8 +1684,36 @@ APP.saveCommunes=()=>{const r=$("#s_reg").value;const list=$("#s_comm").value.sp
 APP.backup=()=>{const out={exportedAt:new Date().toISOString(),data:{},phones};ORDER.forEach(c=>out.data[c]=data[c]);out.config=CONFIG;dl("CSM-sauvegarde-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(out,null,1),"application/json");ls.set("csm-backup",Date.now())};
 
 /* ---------- بطاقة المؤسسة ---------- */
+// Public mosque identity: explicit whitelist; never render a private/admin document.
+const MOSQUE_CARD_FIELDS=["kind","operatingStatus","region","commune","city","quarter","capacity","founded","jumuah","khutbaLang","facilities","mosqueActivities","mosqueAffiliations"];
+function mosqueCardRows(x){
+ const f=fieldsOf("mosques");
+ return MOSQUE_CARD_FIELDS.map(k=>f.find(z=>z.k===k)).filter(Boolean)
+  .filter(z=>!(z.k==="city"&&x.region===BAMAKO))
+  .map(z=>[L(flab(z,x)),show(x[z.k])]).filter(r=>r[1]);
+}
+function institutionUrl(base,c,id){return base+"#i/"+c+"/"+encodeURIComponent(id)}
+function mosqueCardPublicLink(x,base,isDemo=false){
+ if(isDemo||!x||x.status!=="verified"||typeof x.id!=="string"||!x.id)return "";
+ return institutionUrl(base,"mosques",x.id);
+}
+function renderMosqueIdentity(x){
+ const verified=x.status==="verified",url=mosqueCardPublicLink(x,location.origin+location.pathname,DEMO);
+ const rows=mosqueCardRows(x),code=typeof x.code==="string"&&x.code.trim()?x.code:"";
+ return '<div class="tools noprint"><a class="back" href="#i/mosques/'+esc(x.id)+'">'+esc(t("back"))+'</a><button class="bp" onclick="print()">'+esc(t("cardPrint"))+'</button>'+(url?'<button class="bs" id="mosqueCopyLink">'+esc(L(["نسخ رابط المسجد","Copier le lien de la mosquée"]))+'</button>':'')+'</div>'+
+ '<article class="icard mosque-identity"><header class="mi-head"><img src="logo.png" alt=""><div><b>تجمع أهل السنة والجماعة في مالي</b><small>Communauté Sunnite du Mali</small></div><img class="mi-flag" src="mali-flag.svg" alt=""></header>'+
+ '<div class="mi-type"><span>🕌 '+esc(L(["بطاقة تعريف المسجد","Fiche d’identification de la mosquée"]))+'</span><span class="pill '+(verified?"ok":"pd")+'">'+esc(verified?t("verified"):t("pending"))+'</span></div>'+
+ '<div class="mi-title"><h2 dir="auto">'+esc(x.name||"")+'</h2>'+(x.name_fr?'<p lang="fr" dir="ltr">'+esc(x.name_fr)+'</p>':'')+'<p class="m">📍 '+esc(locLine(x))+'</p></div>'+
+ '<div class="mi-code"><small>'+esc(L(["الرقم التعريفي المسجّل","Numéro d’identification enregistré"]))+'</small><strong dir="auto">'+esc(code||L(["لم يُخصَّص بعد","Non attribué"]))+'</strong></div>'+
+ (x.hasPhoto?'<div class="mi-photo" id="icph"></div>':'')+
+ '<dl class="det mi-details">'+rows.map(([l,v])=>'<dt>'+esc(l)+'</dt><dd>'+v+'</dd>').join("")+'</dl>'+
+ '<footer class="mi-footer">'+(url?'<div id="qr" aria-label="'+esc(L(["رمز QR للمسجد","Code QR de la mosquée"]))+'"></div><div><b>'+esc(L(["امسح الرمز لفتح السجل الحالي","Scannez pour ouvrir la fiche actuelle"]))+'</b><p class="hint">'+esc(L(["قد تتغير حالة الاعتماد؛ تحقق من السجل المباشر.","Le statut peut évoluer : consultez la fiche en ligne."]))+'</p><a class="lnk" href="'+esc(url)+'">'+esc(L(["فتح سجل المسجد","Ouvrir la fiche"]))+'</a><small class="mi-url" dir="ltr">'+esc(url)+'</small></div>':'<div class="hint">'+esc(DEMO?L(["معاينة وهمية — لا يوجد رابط تحقق حقيقي.","Démonstration fictive — aucun lien réel."]):L(["لا يُنشأ رمز عام جديد قبل اعتماد المسجد.","Aucun nouveau QR public avant validation."]))+'</div>')+'</footer>'+
+ '<div class="mi-disclaimer">'+esc(L(["بطاقة تعريفية للدليل، وليست ترخيصًا حكوميًا.","Fiche de l’annuaire, non constitutive d’une autorisation administrative."]))+'</div></article>';
+}
+
 function renderCard(c,id){
   const x=data[c]&&data[c].find(r=>r.id===id);if(!x)return `<div class="empty">—</div>`;
+  if(c==="mosques")return renderMosqueIdentity(x);
   const rows=fieldsOf(c).slice(1).filter(f=>!f.priv&&f.t!=="gps"&&f.k!=="notes"&&f.k!=="name_fr").filter(f=>!(f.k==="city"&&x.region===BAMAKO)).map(f=>[L(flab(f,x)),show(x[f.k])]).filter(r=>r[1]);
   return `<div class="tools noprint"><a class="back" href="#i/${c}/${esc(id)}">${t("back")}</a><button class="bp" onclick="print()">${t("cardPrint")}</button></div>
   <div class="icard"><div class="ich"><img src="logo.png" alt=""><div><b>${t("org")}</b><small>${t("appName")}</small></div><span class="pill ${x.status==="verified"?"ok":"pd"}">${x.status==="verified"?"✅ "+t("verified"):"🕓 "+t("pending")}</span></div>
@@ -1695,8 +1723,14 @@ function renderCard(c,id){
 }
 async function afterCard(c,id){
   const x=data[c]&&data[c].find(r=>r.id===id);if(!x)return;
-  if(x.hasPhoto)store.getPhoto(pkey(c,id)).then(d=>{const el=$("#icph");if(el&&okImg(d))el.innerHTML=`<img src="${okImg(d)}" alt="">`});
-  try{await loadScript("lib/qrcode.js");const q=window.qrcode(0,"M");q.addData(location.origin+location.pathname+"#i/"+c+"/"+encodeURIComponent(id));q.make();const el=$("#qr");if(el)el.innerHTML=q.createSvgTag({cellSize:4,margin:2})}catch(e){}
+  const card=$("#main .icard"),photo=$("#icph"),qr=$("#qr");
+  const active=()=>!!card&&card.isConnected&&$("#main .icard")===card&&view==="card/"+c+"/"+id;
+  if(x.hasPhoto&&photo)store.getPhoto(pkey(c,id)).then(d=>{if(active()&&photo.isConnected&&okImg(d))photo.innerHTML='<img src="'+okImg(d)+'" alt="">'});
+  const base=location.origin+location.pathname,url=c==="mosques"?mosqueCardPublicLink(x,base,DEMO):institutionUrl(base,c,id);
+  const copy=$("#mosqueCopyLink");
+  if(copy&&url)copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);if(active())toast(L(["تم نسخ الرابط","Lien copié"]))}catch(e){if(active())toast(L(["تعذر النسخ؛ الرابط ظاهر أسفل البطاقة.","Copie impossible ; le lien figure sur la fiche."]))}};
+  if(!qr||!url)return;
+  try{await loadScript("lib/qrcode.js");if(!active()||!qr.isConnected)return;const q=window.qrcode(0,"M");q.addData(url);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:4})}catch(e){if(active()&&qr.isConnected)qr.textContent=L(["تعذر إنشاء الرمز؛ استخدم الرابط.","QR indisponible ; utilisez le lien."])}
 }
 /* ================= هيكل المكتب: الرئيس ونوابه والأعضاء واللجان ================= */
 Object.assign(S,{
@@ -2848,7 +2882,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="88";
+const APP_VERSION="89";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
