@@ -24,6 +24,7 @@ jobs:
           node --check sw.js
           node tests/v87-regression.cjs
           node tests/v88-mosque-form.cjs
+          node tests/v88-private-archive.cjs
   emulator:
     if: github.ref == 'refs/heads/feature/v88-mosque-form' || (github.event_name == 'pull_request' && github.head_ref == 'feature/v88-mosque-form' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -39,7 +40,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts --no-audit --no-fund firebase@10.12.2 @firebase/rules-unit-testing@3.0.3 firebase-tools@15.37.0
-      - name: Test unchanged security rules in demo emulator
+      - name: Test candidate security rules in demo emulator
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
