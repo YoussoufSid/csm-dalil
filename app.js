@@ -215,23 +215,23 @@ let store=null;
 let view=decodeURIComponent(location.hash.slice(1))||"home";
 let filt={q:"",region:"",status:"",commune:"",city:""};
 let pendingWrites=0;
-const isAdmin=()=>me&&me.role==="admin";
-const canWrite=()=>me&&(me.role==="admin"||me.role==="contributor"||me.role==="regadmin");
-const isRegAdmin=()=>me&&me.role==="regadmin";
+const isAdmin=()=>!!me&&me.role==="admin"&&(!me.suspended||me.owner===true);
+const canWrite=()=>isAdmin()||!!me&&!me.suspended&&(me.role==="contributor"||me.role==="regadmin");
+const isRegAdmin=()=>!!me&&!me.suspended&&me.role==="regadmin";
 // نطاق المشرف/المندوب: إقليمه، وإن خُصّص لمديرية في باماكو (commune) فمديريتها وحدها
 const zoneOk=x=>!!x&&!!me&&!!me.region&&x.region===me.region&&(!me.commune||x.commune===me.commune)&&!((me.role==="contributor"||me.role==="regadmin")&&me.region===BAMAKO&&!me.commune);
 const canVerify=x=>isAdmin()||(isRegAdmin()&&zoneOk(x));
-const canRead=()=>me&&me.role!=="pending"&&!me.suspended;
+const canRead=()=>!!me&&(isAdmin()||(me.role!=="pending"&&!me.suspended));
 // مكاتب التجمع: للمشرف العام كلها، ولمشرف الإقليم والمندوب مكاتب منطقته فقط، ولا يراها غيرهم
 // أعضاء اللجنة الإدارية يرون جميع المكاتب (اطلاعاً)
-const isAdmCom=()=>!!me&&me.role!=="pending"&&me.role!=="guest"&&me.adminCommittee===true;
+const isAdmCom=()=>canRead()&&me.role!=="guest"&&me.adminCommittee===true;
 const offAll=()=>isAdmin()||isAdmCom();
-const offZone=()=>!!me&&me.role==="regadmin"&&!!me.region; // المكاتب لمشرف الإقليم فقط، ومحجوبة عن المندوب
+const offZone=()=>isRegAdmin()&&!!me.region&&(me.region!==BAMAKO||!!me.commune); // المكاتب لمشرف الإقليم فقط، ومحجوبة عن المندوب
 const canOffices=()=>!!me&&(offAll()||offZone());
 const canAddOffice=()=>isAdmin()||offZone();
 const canEditOffice=x=>isAdmin()||(offZone()&&zoneOk(x));
 // المندوب (مساهم) يعدّل سجلات إقليمه فقط ولو أدخلها غيره؛ المشرفون يعدّلون حسب صلاحيتهم
-const canEditRec=x=>canWrite()&&((me.role!=="contributor"&&!(me.role==="regadmin"&&(me.commune||me.region===BAMAKO)))||zoneOk(x));
+const canEditRec=x=>!!x&&(isAdmin()||(canWrite()&&zoneOk(x)));
 const canWriteC=c=>c==="offices"?canAddOffice():canWrite();
 function syncOrder(){ORDER.splice(0,ORDER.length,...ALLC.filter(c=>c!=="offices"||canOffices()));if(!canOffices())data.offices=[]}
 
@@ -421,29 +421,41 @@ async function FirebaseStore(){
   let fs;
   try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
   catch(e){fs=F.getFirestore(app)}
-  let unsubs=[];
-  const stopAll=()=>{unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]};
+  let unsubs=[],profileUnsub=null,authEpoch=0,dataEpoch=0;
+  const stopAll=()=>{dataEpoch++;unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]};
+  const stopProfile=()=>{if(profileUnsub){try{profileUnsub()}catch(e){}profileUnsub=null}};
+  const clearData=()=>{ALLC.forEach(c=>{data[c]=[];raw[c]=[]});phones={};users=[];logs=[];reports=[];cards=[];news=[]};
+  const closePrivateView=()=>{if(dlg.open)dlg.close();if(!view.startsWith("verify/")){view="home";if(location.hash!=="#home")location.hash="home"}};
   const track=p=>{pendingWrites++;syncBadge();return p.finally(()=>{pendingWrites--;syncBadge()})};
   // الكتابة: لا ننتظر الخادم (يعمل دون اتصال)، ونُظهر الخطأ إن رفضته القواعد
   const fire=p=>{track(p).catch(e=>toast(errMsg(e)));return Promise.resolve()};
 
   function listen(){
-    stopAll();
-    syncOrder();
-    if(!canRead()){ORDER.forEach(c=>{data[c]=[];raw[c]=[]});return}
+    stopAll();clearData();syncOrder();
+    if(!canRead())return;
+    const generation=dataEpoch;
+    // Ignore callbacks queued before a change of account or scope.
+    const watch=(...args)=>{
+      const offset=typeof args[1]==="function"?1:2;
+      for(let i=offset;i<args.length;i++){
+        const cb=args[i];
+        if(typeof cb==="function")args[i]=(...values)=>{if(generation===dataEpoch)cb(...values)};
+      }
+      return F.onSnapshot(...args);
+    };
     const qOf=c=>c==="offices"?(offAll()?F.collection(fs,c):F.query(F.collection(fs,c),F.where("region","==",me.region),...(me.commune?[F.where("commune","==",me.commune)]:[]))):me.role==="guest"?F.query(F.collection(fs,c),F.where("status","==","verified")):F.collection(fs,c);
     // المشرف والمندوب يرون جميع المؤسسات في كل الأقاليم (سهولة الوصول)؛ المكاتب وحدها تُقيَّد بالإقليم (qOf أعلاه)
-    ORDER.forEach(c=>unsubs.push(F.onSnapshot(qOf(c),{includeMetadataChanges:false},
+    ORDER.forEach(c=>unsubs.push(watch(qOf(c),{includeMetadataChanges:false},
       s=>{raw[c]=s.docs.map(d=>({...d.data(),id:d.id}));data[c]=raw[c].filter(x=>keepRec(x,c));render()},
       e=>{console.warn(c,e);toast(errMsg(e))})));
-    unsubs.push(F.onSnapshot(F.query(F.collection(fs,"news"),F.orderBy("at","desc"),F.limit(50)),s=>{news=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
-    unsubs.push(F.onSnapshot(F.collection(fs,"config"),s=>{s.docs.forEach(d=>{CONFIG[d.id]=d.data()});applyScope();render()},()=>{}));
-    if(canIssue())unsubs.push(F.onSnapshot(F.collection(fs,"cards"),s=>{cards=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="cards"||view.startsWith("cardv/"))render()},()=>{}));
-    if(isAdmin()||isRegAdmin())unsubs.push(F.onSnapshot(isAdmin()?F.collection(fs,"reports"):F.query(F.collection(fs,"reports"),F.where("region","==",me.region),...(me.commune?[F.where("commune","==",me.commune)]:[])),s=>{reports=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
-    if(isAdmin())unsubs.push(F.onSnapshot(F.query(F.collection(fs,"logs"),F.orderBy("at","desc"),F.limit(300)),s=>{logs=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="logs")render()},()=>{}));
+    unsubs.push(watch(F.query(F.collection(fs,"news"),F.orderBy("at","desc"),F.limit(50)),s=>{news=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
+    unsubs.push(watch(F.collection(fs,"config"),s=>{s.docs.forEach(d=>{CONFIG[d.id]=d.data()});applyScope();render()},()=>{}));
+    if(canIssue())unsubs.push(watch(F.collection(fs,"cards"),s=>{cards=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="cards"||view.startsWith("cardv/"))render()},()=>{}));
+    if(isAdmin()||isRegAdmin())unsubs.push(watch(isAdmin()?F.collection(fs,"reports"):F.query(F.collection(fs,"reports"),F.where("region","==",me.region),...(me.commune?[F.where("commune","==",me.commune)]:[])),s=>{reports=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{}));
+    if(isAdmin())unsubs.push(watch(F.query(F.collection(fs,"logs"),F.orderBy("at","desc"),F.limit(300)),s=>{logs=s.docs.map(d=>({...d.data(),id:d.id}));if(view==="logs")render()},()=>{}));
     if(isAdmin()){
-      unsubs.push(F.onSnapshot(F.collection(fs,"contacts"),s=>{phones={};s.docs.forEach(d=>{const v=d.data();if(v.phone)phones[d.id]=v.phone})},()=>{}));
-      unsubs.push(F.onSnapshot(F.collection(fs,"users"),s=>{users=s.docs.map(d=>({...d.data(),uid:d.id}));render()},()=>{}));
+      unsubs.push(watch(F.collection(fs,"contacts"),s=>{phones={};s.docs.forEach(d=>{const v=d.data();if(v.phone)phones[d.id]=v.phone})},()=>{}));
+      unsubs.push(watch(F.collection(fs,"users"),s=>{users=s.docs.map(d=>({...d.data(),uid:d.id}));render()},()=>{}));
     }
   }
 
@@ -451,21 +463,39 @@ async function FirebaseStore(){
     async start(){
       try{await A.getRedirectResult(auth)}catch(e){authMsg(authErr(e))}
       A.onAuthStateChanged(auth,async u=>{
-        stopAll(); ORDER.forEach(c=>data[c]=[]); phones={}; users=[];
-        if(!u){me=null;renderAuth();return}
+        const epoch=++authEpoch;
+        stopProfile();stopAll();clearData();
+        if(me)closePrivateView();
+        else if(dlg.open)dlg.close();
+        me=null;renderAuth();
+        if(!u)return;
         const ref=F.doc(fs,"users",u.uid);
-        let snap=null; try{snap=await F.getDoc(ref)}catch(e){}
-        const owner=u.email&&u.email.toLowerCase()===OWNER_EMAIL.toLowerCase()&&u.emailVerified;
+        let snap=null;try{snap=await F.getDoc(ref)}catch(e){}
+        if(epoch!==authEpoch||auth.currentUser?.uid!==u.uid)return;
+        const owner=!!(u.email&&u.email.toLowerCase()===OWNER_EMAIL.toLowerCase()&&u.emailVerified);
         if(!snap||!snap.exists()){
           const prof={name:u.displayName||(u.email||"").split("@")[0],email:u.email||"",role:"pending",createdAt:new Date().toISOString()};
-          try{await F.setDoc(ref,prof)}catch(e){console.warn(e)}
-          me={uid:u.uid,...prof};
-        }else me={uid:u.uid,...snap.data()};
-        me.owner=!!owner;
-        if(owner){if(me.role!=="admin")F.setDoc(ref,{role:"admin"},{merge:true}).catch(()=>{});me.role="admin"}
-        // متابعة تغيّر الدور (حين يوافق المشرف)
-        unsubs.push(F.onSnapshot(ref,s=>{if(!s.exists())return;const d=s.data(),r=owner?"admin":d.role;if(r!==me.role||(d.region||"")!==(me.region||"")||(d.commune||"")!==(me.commune||"")||!!d.adminCommittee!==!!me.adminCommittee||!!d.suspended!==!!me.suspended){me={...me,...d,role:r};listen();render()}else if((d.adminReq||"")!==(me.adminReq||"")){me={...me,adminReq:d.adminReq||""};render()}}));
-        listen(); render();
+          if(snap)F.setDoc(ref,prof).catch(e=>console.warn(e));
+          me={...prof,uid:u.uid,owner};
+        }else me={...snap.data(),uid:u.uid,owner};
+        if(owner){if(snap&&me.role!=="admin")F.setDoc(ref,{role:"admin"},{merge:true}).catch(()=>{});me.role="admin"}
+        const restrictProfile=()=>{
+          if(!owner){me={uid:u.uid,name:me.name,email:u.email||"",role:"pending",owner:false};closePrivateView();listen();render()}
+        };
+        // Keep the profile watcher separate from data listeners.
+        profileUnsub=F.onSnapshot(ref,s=>{
+          if(epoch!==authEpoch||auth.currentUser?.uid!==u.uid||!me)return;
+          if(!s.exists()){restrictProfile();return}
+          const d=s.data(),r=owner?"admin":d.role;
+          const changed=r!==me.role||(d.region||"")!==(me.region||"")||(d.commune||"")!==(me.commune||"")||!!d.adminCommittee!==!!me.adminCommittee||!!d.suspended!==!!me.suspended;
+          const reqChanged=(d.adminReq||"")!==(me.adminReq||"");
+          me={...d,uid:u.uid,owner,role:r};
+          if(changed){closePrivateView();listen();render()}else if(reqChanged)render();
+        },e=>{
+          if(epoch!==authEpoch||auth.currentUser?.uid!==u.uid||!me)return;
+          console.warn(e);restrictProfile();
+        });
+        listen();render();
       });
     },
     async google(){
@@ -478,8 +508,8 @@ async function FirebaseStore(){
       try{await F.setDoc(F.doc(fs,"users",c.user.uid),{name,email,role:"pending",createdAt:new Date().toISOString()})}catch(e){}
       if(me){me.name=name}},
     async reset(email){await A.sendPasswordResetEmail(auth,email)},
-    logout(){if(me&&me.role==="guest"){stopAll();me=null;ORDER.forEach(c=>data[c]=[]);renderAuth();return}return A.signOut(auth)},
-    guest(){me={uid:null,name:t("guestName"),email:"",role:"guest"};listen();render()},
+    logout(){if(me&&me.role==="guest"){authEpoch++;stopProfile();stopAll();clearData();closePrivateView();me=null;renderAuth();return}return A.signOut(auth)},
+    guest(){if(auth.currentUser)return;authEpoch++;stopProfile();stopAll();clearData();me={uid:null,name:t("guestName"),email:"",role:"guest"};listen();render()},
     save(c,id,o){return fire(F.setDoc(F.doc(fs,c,id),o))},
     savePhone(c,id,p){const r=F.doc(fs,"contacts",pkey(c,id));return fire(p?F.setDoc(r,{phone:p,cat:c,ref:id}):(isAdmin()?F.deleteDoc(r):F.setDoc(r,{phone:"",cat:c,ref:id})))},
     remove(c,id){fire(F.deleteDoc(F.doc(fs,c,id)));if(phones[pkey(c,id)])fire(F.deleteDoc(F.doc(fs,"contacts",pkey(c,id))));return Promise.resolve()},
@@ -969,8 +999,10 @@ APP.locate=()=>{
 };
 function parseGps(s){const m=String(s||"").match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
 
-APP.form=(c,id)=>{if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id===id)):canAddOffice())){toast(t("offRO"));return}
-  const x=id?data[c].find(r=>r.id===id)||{}:{};
+APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.region===BAMAKO&&!me.commune)))){toast(t("adminOnly"));return}
+  if(c==="offices"&&!(id?canEditOffice(data.offices.find(r=>r.id===id)):canAddOffice())){toast(t("offRO"));return}
+  const x=id?data[c].find(r=>r.id===id):{};
+  if(id&&!x)return;
   if(id&&c!=="offices"&&!canEditRec(x)){toast(L(["يمكنك تعديل سجلات إقليمك فقط","Vous ne pouvez modifier que les fiches de votre région"]));return}
   const last=!id&&c!=="offices"?ls.get("csm-lastloc",null):null;
   const vals={...(last||{}),...x};if(isAdmin()&&id)vals.phone=phones[pkey(c,id)]||"";
@@ -2563,7 +2595,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="85";
+const APP_VERSION="87";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
@@ -2573,7 +2605,7 @@ Object.assign(S,{
 let _swReg=null,_updShown=false;
 async function hardRefresh(){
   try{if(_swReg){await _swReg.update().catch(()=>{});if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
-  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>/^csm-v[0-9]+$/.test(k)).map(k=>caches.delete(k)))}catch(e){}
   ls.set("csm-justupd",1);
   location.replace(location.pathname+"?u="+Date.now()+location.hash);
 }
