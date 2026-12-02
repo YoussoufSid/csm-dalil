@@ -10,7 +10,22 @@ const RUNTIME_HOSTS = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(path=>new Request(path,{cache:"reload"})))).then(() => self.skipWaiting()));
 });
-self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
+// Older clients can delete the new cache during their legacy refresh.
+// Rebuild missing public shell assets after the new page takes control.
+let shellRepair=null;
+function ensureShell(){
+ if(!shellRepair)shellRepair=(async()=>{
+  const c=await caches.open(VERSION);
+  const missing=[];
+  for(const path of SHELL)if(!await c.match(path))missing.push(new Request(path,{cache:"reload"}));
+  if(missing.length)await c.addAll(missing);
+ })().finally(()=>{shellRepair=null});
+ return shellRepair;
+}
+self.addEventListener("message", e => {
+ if(e.data==="skip"){self.skipWaiting();return}
+ if(e.data==="ensure-shell")e.waitUntil(ensureShell().then(()=>{if(e.ports[0])e.ports[0].postMessage({version:VERSION,ready:true})}).catch(()=>{if(e.ports[0])e.ports[0].postMessage({version:VERSION,ready:false})}));
+});
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^csm-v[0-9]+$/.test(k) && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
