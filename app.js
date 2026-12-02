@@ -100,6 +100,7 @@ const S={
 };
 const t=(k,v)=>{let s=(S[k]||[k,k])[LANG==="fr"?1:0];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
 const FRV={
+ "نشط":"En activité","قيد البناء":"En construction","متوقف مؤقتًا":"Temporairement fermé","متوقف نهائيًا":"Définitivement fermé","دروس علمية":"Cours religieux","حلقات تحفيظ القرآن":"Cercles de mémorisation du Coran","محاضرات وندوات":"Conférences et séminaires","دورات تعليمية":"Sessions de formation","أنشطة اجتماعية":"Activités sociales","مكتبة تابعة للمسجد":"Bibliothèque rattachée à la mosquée",
 "القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau de direction communale (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
 "أسبوعية":"Hebdomadaire","شهرية":"Mensuelle","فصلية":"Trimestrielle","سنوية":"Annuelle","غير منتظمة":"Irrégulière",
 "جامع تقام فيه الجمعة":"Grande mosquée (vendredi)","مسجد للصلوات الخمس":"Mosquée de quartier","مصلى":"Salle de prière",
@@ -134,13 +135,16 @@ const CATS={
  mosques:{label:["المساجد","Mosquées"],one:["مسجد","Mosquée"],ic:"🕌",fields:[
   {k:"name",l:["اسم المسجد","Nom de la mosquée"],req:1,full:1},
   {k:"kind",l:["النوع","Type"],t:"sel",o:["جامع تقام فيه الجمعة","مسجد للصلوات الخمس","مصلى"]},
+  {k:"operatingStatus",l:["حالة المسجد","État de la mosquée"],t:"sel",o:["نشط","قيد البناء","متوقف مؤقتًا","متوقف نهائيًا"]},
   {k:"capacity",l:["السعة التقريبية (مصلٍّ)","Capacité (fidèles)"],t:"num"},
   {k:"imam",l:["الإمام الراتب","Imam"]},{k:"khatib",l:["الخطيب","Khatib (prêcheur)"]},
   {k:"waqf",l:["وضعية الوقف","Statut waqf"],t:"sel",o:["موقوف بوثيقة رسمية","موقوف بلا وثيقة","غير موقوف","غير معروف"]},
   {k:"founded",l:["سنة التأسيس","Année de fondation"],t:"num"},
   {k:"jumuah",l:["وقت صلاة الجمعة","Heure de la prière du vendredi"],t:"time"},
   {k:"khutbaLang",l:["لغة خطبة الجمعة","Langue du sermon du vendredi"],t:"chk",o:LANGS,full:1},
-  {k:"facilities",l:["المرافق","Équipements"],t:"chk",o:["مصلى للنساء","مكتبة","فصول تحفيظ","ميضأة","سكن للإمام","مكبر صوت"],full:1}]},
+  {k:"facilities",l:["المرافق","Équipements"],t:"chk",o:["مصلى للنساء","مكتبة","فصول تحفيظ","ميضأة","سكن للإمام","مكبر صوت"],full:1},
+  {k:"mosqueActivities",l:["الأنشطة العلمية والدعوية","Activités éducatives et religieuses"],t:"chk",o:["دروس علمية","حلقات تحفيظ القرآن","محاضرات وندوات","دورات تعليمية","أنشطة اجتماعية"],full:1},
+  {k:"mosqueAffiliations",l:["المؤسسات التابعة للمسجد","Structures rattachées à la mosquée"],t:"chk",o:["مدرسة","مركز تحفيظ","مكتبة تابعة للمسجد"],full:1}]},
  schools:{label:["المدارس","Écoles"],one:["مدرسة","École"],ic:"🏫",fields:[
   {k:"name",l:["اسم المدرسة","Nom de l'école"],req:1,full:1},
   {k:"stage",l:["أعلى مرحلة","Niveau le plus élevé"],t:"sel",o:["روضة","ابتدائي","إعدادي","ثانوي","معهد عالٍ / جامعي"]},
@@ -1000,8 +1004,16 @@ APP.locate=()=>{
 function parseGps(s){const m=String(s||"").match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
 
 // Mosque form: retain the stored record and change only the edited fields.
-const MOSQUE_BASIC=["name","region","commune","city","quarter","kind"];
+const MOSQUE_BASIC=["name","region","commune","city","quarter","kind","operatingStatus"];
 const mosqueEssential=f=>!!f.req||MOSQUE_BASIC.includes(f.k);
+const MOSQUE_SECTIONS=[
+ {label:["الموقع والتعريف","Localisation et identification"],keys:["name_fr","landmark","gps"]},
+ {label:["الإمامة والجمعة","Imamat et prière du vendredi"],keys:["imam","khatib","jumuah","khutbaLang"]},
+ {label:["المبنى والوقف","Bâtiment et waqf"],keys:["capacity","founded","waqf","facilities"]},
+ {label:["الأنشطة والمؤسسات التابعة","Activités et structures rattachées"],keys:["mosqueActivities","mosqueAffiliations"]},
+ {label:["التواصل والملاحظات","Contact et remarques"],keys:["phone","notes"]}
+];
+function mosqueSections(fields){const optional=fields.filter(f=>!mosqueEssential(f));const seen=new Set();const out=MOSQUE_SECTIONS.map(s=>({label:s.label,fields:s.keys.map(k=>optional.find(f=>f.k===k)).filter(f=>f&&!seen.has(f.k)&&seen.add(f.k))})).filter(s=>s.fields.length);const rest=optional.filter(f=>!seen.has(f.k));if(rest.length)out.push({label:["معلومات أخرى","Autres informations"],fields:rest});return out}
 const mosqueDraftKey=uid=>"csm-mosque-draft-v88-"+uid;
 function mosqueRaw(f,el){
   if(f.t==="chk")return [...el.querySelectorAll("input:checked")].map(i=>i.value);
@@ -1049,7 +1061,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
   const isEss=f=>c==="mosques"?mosqueEssential(f):f.req||(ESS.includes(f.k)&&!(f.k==="name_fr"&&me.role==="contributor")); // المندوب: الاسم الفرنسي ضمن «المزيد»
   const fld=f=>(isEss(f)?sect(f.k):(f.k==="phone"?sect(f.k):""))+`<div class="${f.full||f.t==="gps"?"full":""}" id="w_${f.k}"><label id="l_${f.k}">${L(flab(f,vals))}${f.req?" <b>*</b>":""}</label>${inputFor(f,vals[f.k],ctx)}</div>`;
   $("#dt").textContent=c==="mosques"?"🕌 "+(id?L(["تعديل بيانات المسجد","Modifier la mosquée"]):L(["تسجيل مسجد","Enregistrer une mosquée"])):CATS[c].ic+" "+(id?t("editT"):t("addT"))+co(c);
-  $("#dbody").innerHTML=`<form id="frm" novalidate><div class="db">${last&&last.region?`<div class="hint" style="margin-bottom:8px">↺ ${t("lastUsed")}</div>`:""}${c==="mosques"?`<div class="hint">${L(["ابدأ باسم المسجد وموقعه. النجمة تعني حقلًا إلزاميًا؛ استكمل التفاصيل عند توفرها.","Commencez par le nom et le lieu. L’astérisque indique un champ obligatoire ; complétez les détails lorsqu’ils sont connus."])}</div><h4>${L(["البيانات الأساسية","Informations essentielles"])}</h4>`:""}<div class="fg">${fs.filter(isEss).map(fld).join("")}</div><details class="more" ${id?"open":""}><summary>➕ ${c==="mosques"?L(["التفاصيل الإضافية (اختياري)","Informations complémentaires (facultatif)"]):t("more")}</summary><div class="fg">${fs.filter(f=>!isEss(f)).map(fld).join("")}</div></details>
+  $("#dbody").innerHTML=`<form id="frm" novalidate><div class="db">${last&&last.region?`<div class="hint" style="margin-bottom:8px">↺ ${t("lastUsed")}</div>`:""}${c==="mosques"?`<div class="hint">${L(["ابدأ باسم المسجد وموقعه. النجمة تعني حقلًا إلزاميًا؛ استكمل التفاصيل عند توفرها.","Commencez par le nom et le lieu. L’astérisque indique un champ obligatoire ; complétez les détails lorsqu’ils sont connus."])}</div><h4>${L(["البيانات الأساسية","Informations essentielles"])}</h4>`:""}<div class="fg">${fs.filter(isEss).map(fld).join("")}</div><details class="more" ${id?"open":""}><summary>➕ ${c==="mosques"?L(["التفاصيل الإضافية (اختياري)","Informations complémentaires (facultatif)"]):t("more")}</summary>${c==="mosques"?mosqueSections(fs).map(s=>`<h4 style="margin:12px 0 5px">${esc(L(s.label))}</h4><div class="fg">${s.fields.map(fld).join("")}</div>`).join(""):`<div class="fg">${fs.filter(f=>!isEss(f)).map(fld).join("")}</div>`}</details>
    ${c==="offices"?structEditor(x.struct):""}
    ${c==="duat"||c==="offices"?"":`<div class="fg"><h4>📷 ${t("photo")}</h4><div class="full"><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="bp filebtn" style="flex:1;text-align:center;cursor:pointer">📷 ${L(["التقاط صورة","Prendre une photo"])}<input type="file" id="f_photo_cam" accept="image/*" capture="environment" hidden></label><label class="bs filebtn" style="flex:1;text-align:center;cursor:pointer">🖼️ ${L(["اختيار ملف","Choisir un fichier"])}<input type="file" id="f_photo" accept="image/*" hidden></label></div><div class="hint">${t("photoHint")}</div><img id="ph_prev" class="phprev" hidden alt=""></div></div>`}
    ${id&&!canVerify(x)&&x.status==="verified"?`<div class="hint">${t("reVerify")}</div>`:""}<div class="err" id="ferr"></div></div>
@@ -1083,6 +1095,7 @@ APP.form=(c,id)=>{if(!CATS[c]||!canWriteC(c)||(!isAdmin()&&(!me.region||(me.regi
         if(changed){const invalid=mosqueValidation(f.k,rawValue);if(invalid){const messages={name:["اسم المسجد لا يتجاوز ٢٠٠ حرف.","Le nom ne doit pas dépasser 200 caractères."],capacity:["السعة عدد صحيح موجب أو تُترك فارغة.","La capacité doit être un entier positif ou rester vide."],founded:["أدخل سنة تأسيس صحيحة أو اتركها فارغة.","Saisissez une année valide ou laissez vide."],gps:["أدخل إحداثيين صحيحين: خط العرض ثم خط الطول.","Saisissez deux coordonnées valides : latitude puis longitude."]};$("#ferr").textContent=L(messages[invalid]);const more=el.closest("details");if(more)more.open=true;$("#w_"+f.k).classList.add("bad");el.focus();return}}
         if(f.priv)phoneChanged=changed;
         if(!changed&&!f.priv)continue;
+        if(!id&&!f.priv&&["operatingStatus","mosqueActivities","mosqueAffiliations"].includes(f.k)&&(rawValue===""||(Array.isArray(rawValue)&&rawValue.length===0)))continue;
       }
       if(f.t==="chk")v=[...el.querySelectorAll("input:checked")].map(i=>i.value);
       else if(f.t==="num")v=el.value===""?null:num(el.value);
