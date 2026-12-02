@@ -3,10 +3,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const app=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const start=app.indexOf('const MOSQUE_BASIC='),end=app.indexOf('APP.form=(c,id)=>',start);
 assert.ok(start>=0&&end>start);
-const h=new Function(app.slice(start,end)+';return {mosqueEssential,mosqueDraftKey,mosqueChanged,mosqueBase,mosqueValidation,mosqueReviewState,mosqueRaw}')();
+const h=new Function(app.slice(start,end)+';return {mosqueEssential,mosqueDraftKey,mosqueChanged,mosqueBase,mosqueValidation,mosqueReviewState,mosqueRaw,mosqueSections}')();
 let count=0;function check(label,fn){fn();count++;console.log('PASS '+label)}
-for(const k of ['name','region','commune','city','quarter','kind'])check('basic '+k,()=>assert.equal(h.mosqueEssential({k}),true));
-for(const k of ['name_fr','capacity','imam','khatib','waqf','founded','jumuah','khutbaLang','facilities','gps','phone','notes','landmark'])check('optional '+k,()=>assert.equal(h.mosqueEssential({k}),false));
+for(const k of ['name','region','commune','city','quarter','kind','operatingStatus'])check('basic '+k,()=>assert.equal(h.mosqueEssential({k}),true));
+for(const k of ['name_fr','capacity','imam','khatib','waqf','founded','jumuah','khutbaLang','facilities','gps','phone','notes','landmark','mosqueActivities','mosqueAffiliations'])check('optional '+k,()=>assert.equal(h.mosqueEssential({k}),false));
 check('required always visible',()=>assert.equal(h.mosqueEssential({k:'x',req:1}),true));
 check('preserve stored legacy fields',()=>{const original={id:'x',phone:'private',code:'M-001',arrond:'legacy',unknown:{a:1},capacity:0,imam:'old',status:'verified'};const saved=h.mosqueBase(original);assert.deepEqual(saved,{code:'M-001',arrond:'legacy',unknown:{a:1},capacity:0,imam:'old',status:'verified'});assert.equal(original.phone,'private')});
 check('unchanged array',()=>assert.equal(h.mosqueChanged(['A'],['A']),false));
@@ -18,4 +18,8 @@ check('re-review removes old approval',()=>assert.deepEqual(h.mosqueReviewState(
 check('supervisor retains approval',()=>assert.deepEqual(h.mosqueReviewState({status:'verified',verifiedBy:'a'},true),{status:'verified',verifiedBy:'a'}));
 for(const [k,v,expected] of [['capacity','',null],['capacity','100',null],['capacity','0','capacity'],['capacity','-1','capacity'],['capacity','12.5','capacity'],['capacity','1e3','capacity'],['capacity','9007199254740992','capacity'],['founded','',null],['founded','1990',null],['founded','2027','founded'],['founded','0','founded'],['gps','12.63, -8.00',null],['gps','12.63، -8',null],['gps','91, 0','gps'],['gps','0, 181','gps'],['gps','text 12, 8','gps'],['gps','12, 8 trailing','gps'],['name','x'.repeat(201),'name']])check('validate '+k+' '+v.slice(0,30),()=>assert.equal(h.mosqueValidation(k,v,2026),expected));
 for(const str of ['Informations essentielles','Informations complémentaires (facultatif)','Non renseigné','Contact administratif privé','if(!changed&&!f.priv)continue','phoneChanged&&(!!phone||(isAdmin()&&!!id))','c==="mosques"&&el.id==="f_phone"','!zoneOk(o)','latest.updatedAt!==x.updatedAt'])check('source integration '+str,()=>assert.ok(app.includes(str)));
+check('group all optional fields once',()=>{const fields=['name','operatingStatus','imam','jumuah','capacity','gps','phone','notes','mosqueActivities','mosqueAffiliations','unknownFuture'].map(k=>({k}));const actual=h.mosqueSections(fields).flatMap(s=>s.fields.map(f=>f.k));assert.equal(new Set(actual).size,actual.length);assert.deepEqual(actual.slice().sort(),fields.filter(f=>!h.mosqueEssential(f)).map(f=>f.k).sort())});
+check('no private committee fields in public form',()=>{const start=app.indexOf(' mosques:{'),end=app.indexOf(' schools:{',start);assert.ok(start>=0&&end>start);assert.ok(!/committee|deputyImam|memberPhone/.test(app.slice(start,end)))});
+for(const v of ['En activité','En construction','Temporairement fermé','Définitivement fermé','Cours religieux','Cercles de mémorisation du Coran','Conférences et séminaires','Sessions de formation','Activités sociales','Bibliothèque rattachée à la mosquée','"مدرسة":"École"','"مركز تحفيظ":"Centre coranique"'])check('translation '+v,()=>assert.ok(app.includes(v)));
+check('unknown status not invented',()=>assert.ok(app.includes('["operatingStatus","mosqueActivities","mosqueAffiliations"].includes(f.k)')));
 console.log(count+' mosque form checks passed');
