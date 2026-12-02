@@ -3,12 +3,15 @@ on:
   push:
     branches:
       - review/v87-safe-hardening
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   javascript:
-    if: github.ref == 'refs/heads/review/v87-safe-hardening'
+    if: github.ref == 'refs/heads/review/v87-safe-hardening' || (github.event_name == 'pull_request' && github.head_ref == 'review/v87-safe-hardening' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,7 +27,7 @@ jobs:
           node --check tests/v87-firestore-emulator.mjs
           node tests/v87-regression.cjs
   emulator:
-    if: github.ref == 'refs/heads/review/v87-safe-hardening'
+    if: github.ref == 'refs/heads/review/v87-safe-hardening' || (github.event_name == 'pull_request' && github.head_ref == 'review/v87-safe-hardening' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
