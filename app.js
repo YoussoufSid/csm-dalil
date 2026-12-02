@@ -75,7 +75,7 @@ const S={
  item:["البند","Élément"],studTot:["مجموع الطلاب والدارسين","Total élèves"],ofGirls:["منهم الإناث","dont filles"],teachersT:["المعلمون والمحفّظون","Enseignants et maîtres"],
  huffazT:["الحفاظ المتخرجون","Hafiz diplômés"],recog:["مدارس معترف بها رسمياً","Écoles reconnues"],waqfCol:["وضعية الوقف","Statut waqf"],mosqN:["عدد المساجد","Nb de mosquées"],
  prepared:["إعداد: لجنة الإحصاء والتوثيق","Préparé par : Commission statistique"],approved:["اعتماد: ............................","Visa : ............................"],
- usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «الأمين الإداري» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de direction, avec une direction obligatoire). Les « Secrétaires administratifs » sont nommés par le directeur seul."],
+ usersIntro:["امنح صلاحية «مندوب» لمن يُدخل البيانات، و«مطّلع» للاطلاع فقط، و«مشرف إقليم» لمن يراجع ويوثّق في إقليمه (وفي باماكو «مشرف مديرية» و«مندوب مديرية»، ولا بد من تحديد المديرية لكل منهما). أما «الأمين الإداري» فيعيّنه المدير وحده. ويمكنك تعليق أي حساب (⏸️) أو حذفه (🗑️).","« Délégué » pour saisir, « Lecteur » pour consulter, « Superviseur régional » pour vérifier dans sa région (à Bamako : superviseur / délégué de commune, avec une commune obligatoire). Les « Secrétaires administratifs » sont nommés par le directeur seul."],
  name:["الاسم","Nom"],email:["البريد","E-mail"],state:["الحالة","État"],role:["الصلاحية","Rôle"],you:["أنت","Vous"],noUsers:["لا يوجد مستخدمون بعد.","Aucun utilisateur."],
  roleUpd:["تم تحديث الصلاحية","Rôle mis à jour"],adminOnly:["هذا القسم للمشرفين.","Section réservée aux administrateurs."],
  signIn:["تسجيل الدخول","Connexion"],signUp:["إنشاء حساب مندوب","Créer un compte délégué"],
@@ -103,7 +103,7 @@ const S={
 const t=(k,v)=>{let s=(S[k]||[k,k])[LANG==="fr"?1:0];if(v)for(const x in v)s=s.split("{"+x+"}").join(v[x]);return s};
 const FRV={
  "نشط":"En activité","قيد البناء":"En construction","متوقف مؤقتًا":"Temporairement fermé","متوقف نهائيًا":"Définitivement fermé","دروس علمية":"Cours religieux","حلقات تحفيظ القرآن":"Cercles de mémorisation du Coran","محاضرات وندوات":"Conférences et séminaires","دورات تعليمية":"Sessions de formation","أنشطة اجتماعية":"Activités sociales","مكتبة تابعة للمسجد":"Bibliothèque rattachée à la mosquée","مدرسة":"École","مركز تحفيظ":"Centre coranique",
-"القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau de direction communale (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
+"القيادة العامة":"Direction générale","مكتب القيادة":"Direction générale","المكتب التنسيقي العام":"Bureau de coordination générale","مكتب مديرية":"Bureau communal (Bamako)","مكتب حي":"Bureau de quartier","مكتب إقليم":"Bureau régional","مكتب دائرة":"Bureau de cercle","مكتب مدينة / قرية":"Bureau de ville / village",
 "أسبوعية":"Hebdomadaire","شهرية":"Mensuelle","فصلية":"Trimestrielle","سنوية":"Annuelle","غير منتظمة":"Irrégulière",
 "جامع تقام فيه الجمعة":"Grande mosquée (vendredi)","مسجد للصلوات الخمس":"Mosquée de quartier","مصلى":"Salle de prière",
 "موقوف بوثيقة رسمية":"Waqf avec acte officiel","موقوف بلا وثيقة":"Waqf sans acte","غير موقوف":"Non waqf","غير معروف":"Inconnu","غير محدد":"Non précisé",
@@ -123,7 +123,7 @@ const FRV={
 "إذاعة FM":"Radio FM","قناة تلفزيونية":"Chaîne de télévision","قناة / صفحة على الإنترنت":"Chaîne / page en ligne","مطبوعة / مجلة":"Publication / revue",
 "مقاطعة باماكو":"District de Bamako","كاي":"Kayes","كوليكورو":"Koulikoro","سيكاسو":"Sikasso","سيغو":"Ségou","موبتي":"Mopti","تمبكتو":"Tombouctou","غاو":"Gao","كيدال":"Kidal","تاوديني":"Taoudénit","ميناكا":"Ménaka","بوغوني":"Bougouni","ديويلا":"Dioïla","نيورو الساحل":"Nioro du Sahel","كيتا":"Kita","كوتيالا":"Koutiala","نارا":"Nara","بانديغارا":"Bandiagara","سان":"San","دوينتزا":"Douentza",
 "موثّق":"Vérifié","قيد المراجعة":"En attente",
-"المديرية الأولى":"Direction 1","المديرية الثانية":"Direction 2","المديرية الثالثة":"Direction 3","المديرية الرابعة":"Direction 4","المديرية الخامسة":"Direction 5","المديرية السادسة":"Direction 6","مديرية كالابان كورو":"Direction de Kalaban Coro","مديرية موريبابوغو وانغاباكورو":"Direction de Moribabougou et N'Gabacoro"
+"المديرية الأولى":"Commune 1","المديرية الثانية":"Commune 2","المديرية الثالثة":"Commune 3","المديرية الرابعة":"Commune 4","المديرية الخامسة":"Commune 5","المديرية السادسة":"Commune 6","مديرية كالابان كورو":"Commune de Kalaban Coro","مديرية موريبابوغو وانغاباكورو":"Commune de Moribabougou et N'Gabacoro"
 };
 const tv=v=>v==="مقاطعة باماكو"&&LANG!=="fr"?"مقاطعة بماكو":(LANG==="fr"&&FRV[v]?FRV[v]:v);   // ترجمة قيمة مخزّنة للعرض فقط
 
@@ -203,12 +203,12 @@ const LOC=[
  {k:"landmark",l:["أقرب معلم","Repère le plus proche"],ph:["مثال: قرب سوق الحي، خلف المدرسة الابتدائية","Ex. : près du marché, derrière l'école"]},
  {k:"gps",l:["الإحداثيات (خط العرض، خط الطول)","Coordonnées GPS (lat, long)"],t:"gps"}];
 // تسمية الخانة حسب الإقليم: «المديرية» في باماكو و«الدائرة» في غيرها
-const flab=(f,x)=>f.k==="commune"?((x&&x.region)===BAMAKO?["المديرية","Direction"]:["الدائرة","Cercle"]):f.l;
+const flab=(f,x)=>f.k==="commune"?((x&&x.region)===BAMAKO?["المديرية","Commune"]:["الدائرة","Cercle"]):f.l;
 const locLine=x=>{const a=[tv(x.region),tv(x.commune),x.region===BAMAKO?"":x.city,x.quarter].filter(Boolean);return a.filter((v,i)=>a.indexOf(v)===i).join(" · ")};
 const TAIL=[{k:"phone",l:["الهاتف","Téléphone"],t:"tel",priv:1},{k:"notes",l:["ملاحظات","Remarques"],t:"area",full:1}];
 const ROLES={pending:["بانتظار الموافقة","En attente"],viewer:["مطّلع","Lecteur"],contributor:["مندوب","Délégué"],regadmin:["مشرف إقليم","Superviseur régional"],admin:["الأمين الإداري","Secrétaire administratif"]};
 // التسمية حسب النطاق: في باماكو «مشرف/مندوب مديرية»، وفي بقية الأقاليم «مشرف/مندوب إقليم»
-const roleL=(k,r)=>{if(!r||(k!=="regadmin"&&k!=="contributor"))return ROLES[k];const b=r===BAMAKO;return k==="regadmin"?(b?["مشرف مديرية","Superviseur de direction"]:ROLES.regadmin):(b?["مندوب مديرية","Délégué de direction"]:["مندوب إقليم","Délégué régional"])};
+const roleL=(k,r)=>{if(!r||(k!=="regadmin"&&k!=="contributor"))return ROLES[k];const b=r===BAMAKO;return k==="regadmin"?(b?["مشرف مديرية","Superviseur de commune"]:ROLES.regadmin):(b?["مندوب مديرية","Délégué de commune"]:["مندوب إقليم","Délégué régional"])};
 const L=a=>Array.isArray(a)?a[LANG==="fr"?1:0]:a;
 const cl=c=>L(CATS[c].label), co=c=>L(CATS[c].one);
 
@@ -292,7 +292,7 @@ function allRows(){return ORDER.flatMap(c=>data[c].map(x=>({c,x})))}
 window.APP={};APP.autoBk=v=>autoBkSet(v);
 let favs=new Set(ls.get("csm-favs",[]));
 const isFav=(c,id)=>favs.has(pkey(c,id));
-function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName")}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName");if(typeof syncUpdateUI==="function"&&typeof APP.checkUpdate==="function")syncUpdateUI()}
 applyLang();
 APP.lang=()=>{LANG=LANG==="ar"?"fr":"ar";ls.set("csm-lang",LANG);try{localStorage.setItem("csm-lang",LANG)}catch(e){}applyLang();if(me)render();else renderAuth();};
 // الدوائر الرسمية لكل إقليم — القانون 2023-006 (13 مارس 2023): 19 إقليما، 159 دائرة
@@ -667,6 +667,7 @@ function heroHTML(withActs){
   </div><div class="img"></div></div>`;
 }
 function renderAuth(){
+  mapCleanup();
   if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")){renderVerify(view.slice(7));return}
   document.body.classList.add("noside");document.body.classList.remove("open");$("#fab").style.display="none";
@@ -699,6 +700,7 @@ function renderAuth(){
     catch(e){authMsg(authErr(e))}finally{b.disabled=false}};
 }
 function renderWaiting(){
+  mapCleanup();
   document.body.classList.add("noside");$("#fab").style.display="none";
   $("#main").innerHTML=`<div class="authtop"><img src="logo.png" alt=""><div><b>${t("appName")}</b><small>${t("org")}</small></div><button class="langb" id="langbtn">🌐 ${t("lang")}</button></div>
   <div id="auth" class="wait">${me.suspended?`<div class="big">⏸️</div><h2>${L(["حسابك معلَّق","Compte suspendu"])}</h2><div class="sub">${L(["علّق المشرف هذا الحساب. للاستفسار تواصل مع مشرف التجمع.","L'administrateur a suspendu ce compte. Contactez le superviseur."])}</div>`:`<div class="big">🕓</div><h2>${t("waitT")}</h2><div class="sub">${esc(t("waitS",{n:me.name}))}</div>`}
@@ -920,7 +922,7 @@ function renderUsers(){
      ${me.owner?`<button class="bp sm" onclick="APP.reqOk('${esc(u.uid)}')">${t("reqOk")}</button><button class="bs sm" onclick="APP.reqNo('${esc(u.uid)}')">${t("reqNo")}</button>`:`<span class="count">🔒 ${t("ownerOnly")}</span>`}</div>`).join("")}`:""}</div>
   <div class="sec"><h2>${t("users")} (${fmt(users.length)})</h2>${rows.length?`<div class="tw"><table><tr><th>${t("name")}</th><th>${t("email")}</th><th>${t("state")}</th><th>${t("role")}</th></tr>
   ${rows.map(u=>`<tr><td>${esc(u.name)}${u.suspended?` <span class="tag" style="background:#fde8e8;color:#b42318">⏸️ ${L(["معلّق","Suspendu"])}</span>`:""}${u.reqRegion&&!u.region?`<div class="count">🗺️ ${L(["يطلب العمل في:","Demande :"])} ${esc(tv(u.reqRegion))}</div>`:""}</td><td dir="ltr">${esc(u.email)}</td><td><span class="ubadge ${esc(u.role)}">${L(ROLES[u.role])||esc(u.role)}</span></td>
-  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(roleL(k,u.region))}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${(u.role==="regadmin"||u.role==="contributor")&&u.region===BAMAKO?`<select style="margin-top:4px" title="${esc(L(["تخصيصه لمديرية واحدة من مديريات باماكو","Limiter à une direction de Bamako"]))}" onchange="APP.ucommune('${esc(u.uid)}',this.value)"><option value="">${L(["— اختر المديرية (لازمة في باماكو) —","— Choisir la direction (obligatoire à Bamako) —"])}</option>${DIRECTORATES.map(d=>`<option value="${esc(d)}" ${u.commune===d?"selected":""}>${esc(tv(d))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
+  <td>${u.uid===me.uid?`<span class="count">${me.owner?"👑 "+t("ownerL")+" · ":""}${t("you")}</span>`:(u.role==="admin"&&!me.owner)?`<span class="count">🔒 ${t("ownerOnly")}</span>`:`<select onchange="APP.role('${esc(u.uid)}',this.value)">${Object.entries(ROLES).filter(([k])=>me.owner||k!=="admin").map(([k,l])=>`<option value="${k}" ${u.role===k?"selected":""}>${L(roleL(k,u.region))}</option>`).join("")}</select>${u.role!=="pending"&&u.role!=="admin"?`<label class="chkc"><input type="checkbox" ${u.adminCommittee?"checked":""} onchange="APP.ucom('${esc(u.uid)}',this.checked)"> ${t("admCom")}</label>`:""}${u.role==="regadmin"||u.role==="contributor"?`<select style="margin-top:4px" title="${esc(t("uRegionT"))}" onchange="APP.uregion('${esc(u.uid)}',this.value)"><option value="">${t("chooseRegion")}</option>${REGIONS.map(r=>`<option value="${r}" ${u.region===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select>`:""}${(u.role==="regadmin"||u.role==="contributor")&&u.region===BAMAKO?`<select style="margin-top:4px" title="${esc(L(["تخصيصه لمديرية واحدة من مديريات باماكو","Limiter à une commune de Bamako"]))}" onchange="APP.ucommune('${esc(u.uid)}',this.value)"><option value="">${L(["— اختر المديرية (لازمة في باماكو) —","— Choisir la commune (obligatoire à Bamako) —"])}</option>${DIRECTORATES.map(d=>`<option value="${esc(d)}" ${u.commune===d?"selected":""}>${esc(tv(d))}</option>`).join("")}</select>`:""}${isOwnerU(u)||(u.role==="admin"&&!me.owner)?"":`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="bs sm" onclick="APP.usus('${esc(u.uid)}',${!u.suspended})">${u.suspended?"▶️ "+L(["رفع التعليق","Réactiver"]):"⏸️ "+L(["تعليق","Suspendre"])}</button><button class="bd sm" onclick="APP.udel('${esc(u.uid)}')">🗑️ ${L(["حذف","Supprimer"])}</button></div>`}`}</td></tr>`).join("")}</table></div>`:`<div class="empty">${t("noUsers")}</div>`}</div>`;
 }
 const MAX_DEP=6,OWNER="sidibey487@gmail.com";
 // النواب المعيَّنون مباشرة (حدّهم 6)، أما أعضاء اللجنة الإدارية المأذون لهم فلا يُحسبون
@@ -972,7 +974,8 @@ APP.bulkVerify=async c=>{const ids=(window._lastRows||[]).filter(x=>x.status!=="
   logAct("verify",c,"",n+" × "+cl(c),null);toast(t("bvDone",{n:fmt(n)}))};
 APP.goPending=c=>{const go=()=>{filt.status="pending";filt.region="";filt.commune="";filt.city="";render()};if(view===c)go();else{location.hash=c;setTimeout(go,80)}};
 function render(){
-  syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="numbers"||view.startsWith("qrs/"));
+  if(mapObj)mapCleanup();
+  syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="dash"||view==="numbers"||view.startsWith("qrs/"));
   if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")&&store){renderVerify(view.slice(7));return}
   if(!me){renderAuth();return}
@@ -994,6 +997,7 @@ function render(){
   const R={unify:()=>(isAdmin()||isRegAdmin())?unifyBox():`<div class="empty">${t("adminOnly")}</div>`,howto:renderHowto,quick:renderQuick,numbers:renderNumbers,mrep:renderMonthRep,gaps:renderGaps,reports:renderReports,ask:renderAsk,privacy:renderPrivacy,monthly:renderMonthly,cards:renderCards,news:()=>renderNews(),home:renderHome,stats:renderStats,regions:renderRegions,favs:renderFavs,report:renderReport,users:renderUsers,map:renderMap,about:renderAbout,dash:renderDash,logs:renderLogs,import:renderImport,settings:renderSettings};
   const body=view.startsWith("news/")?renderNews(view.slice(5)):view.startsWith("region/")?renderRegion(+view.split("/")[1],view.split("/").slice(2).join("/")||undefined):R[view]?R[view]():CATS[view]?renderList(view):renderHome();
   main.innerHTML=banner()+body;
+  if(view==="dash")bindDash();
   if(view==="map")afterMap();
   if(view==="stats")afterStats();
   if(view.startsWith("i/")&&!dlg.open){const[,c,id]=view.split("/");if(data[c]&&data[c].find(r=>r.id===id))APP.detail(c,id)}
@@ -1396,7 +1400,7 @@ APP.csv=c=>{
   const out=[];
   cats.forEach(k=>{const fs=fieldsOf(k).filter(f=>!f.priv||isAdmin());
     if(cats.length>1)out.push(cell(CATS[k].ic+" "+cl(k)));
-    out.push([t("codeL"),...fs.map(f=>f.k==="commune"?(LANG==="fr"?"Direction / Cercle":"المديرية / الدائرة"):L(f.l)),t("csvStatus"),t("csvBy"),t("csvDate")].map(cell).join(","));
+    out.push([t("codeL"),...fs.map(f=>f.k==="commune"?(LANG==="fr"?"Commune / Cercle":"المديرية / الدائرة"):L(f.l)),t("csvStatus"),t("csvBy"),t("csvDate")].map(cell).join(","));
     data[k].forEach(x=>out.push([x.code||"",...fs.map(f=>f.priv?phones[pkey(k,x.id)]:x[f.k]),x.status==="verified"?"موثّق":"قيد المراجعة",x.createdByName||"",(x.createdAt||"").slice(0,10)].map(cell).join(",")));
     if(cats.length>1)out.push("")});
   const a=document.createElement("a");
@@ -1416,10 +1420,10 @@ function errMsg(e){
 /* ================= الإصدار الرابع: إضافات ================= */
 Object.assign(S,{
  noDataYet:["أقاليم لم تُسجَّل فيها مؤسسات بعد","Régions sans institution pour l'instant"],
- directorates:["المديريات","Directions"],cercles:["الدوائر","Cercles"],unspecified:["غير محدد","Non précisé"],
+ directorates:["المديريات","Communes"],cercles:["الدوائر","Cercles"],unspecified:["غير محدد","Non précisé"],
  noCercles:["لم تُضف قائمة الدوائر لهذا الإقليم بعد.","La liste des cercles de cette région n'a pas encore été ajoutée."],
  pickRegionFirst:["اختر الإقليم أولاً","Choisissez d'abord la région"],
- map:["الخريطة","Carte"],about:["عن التجمع","À propos"],dash:["متابعة المندوبين","Suivi des délégués"],logs:["سجل التعديلات","Historique"],
+ map:["الخريطة","Carte"],about:["عن التجمع","À propos"],dash:["لوحة القيادة الإدارية","Tableau de bord administratif"],logs:["سجل التعديلات","Historique"],
  import:["استيراد من Excel","Import Excel"],settings:["الإعدادات","Paramètres"],
  photo:["صورة المؤسسة","Photo de l'institution"],photoHint:["اختياري. اختر ملفاً من الجهاز أو التقط صورة، وتُصغَّر تلقائياً.","Facultatif. Choisissez un fichier ou prenez une photo ; elle est réduite automatiquement."],photoErr:["تعذّر قراءة الصورة","Lecture de la photo impossible"],
  voice:["إملاء صوتي","Dictée vocale"],voiceListen:["🎙️ تكلّم الآن…","🎙️ Parlez…"],voiceErr:["تعذّر التعرّف على الصوت","Reconnaissance vocale impossible"],
@@ -1455,9 +1459,9 @@ Object.assign(S,{
  guideL:["📘 دليل الاستعمال (PDF)","📘 Guide d'utilisation (PDF)"],
  gOrg:["التنظيم","Organisation"],officesS:["{n} في الأقاليم · {b} في بماكو","{n} en régions · {b} à Bamako"],presT:["الرئيس: ","Président : "],allLevels:["كل المستويات","Tous les niveaux"],
  lvNat:["مكتب وطني: الموقع اختياري (عنوان المقر).","Bureau national : localisation facultative (adresse du siège)."],
- lvBko:["في مقاطعة بماكو: اختر المديرية (والحي لمكتب الحي).","District de Bamako : choisissez la direction (et le quartier pour un bureau de quartier)."],
+ lvBko:["في مقاطعة بماكو: اختر المديرية (والحي لمكتب الحي).","District de Bamako : choisissez la commune (et le quartier pour un bureau de quartier)."],
  lvReg:["في الأقاليم: اختر الإقليم ثم الدائرة (والمدينة/القرية لمكتبها).","En région : choisissez la région puis le cercle (et la ville/village)."],
- lvNeedBko:["مكتب المديرية والحي يكون في مقاطعة بماكو","Les bureaux de direction et de quartier sont dans le District de Bamako"],
+ lvNeedBko:["مكتب المديرية والحي يكون في مقاطعة بماكو","Les bureaux communaux et de quartier sont dans le District de Bamako"],
  lvNeedReg:["اختر الإقليم (خارج مقاطعة بماكو) لهذا المستوى","Choisissez une région (hors Bamako) pour ce niveau"],
  quarterL:["الحي","Quartier"],cityL:["المدينة / القرية","Ville / Village"],
  otherC:["أخرى (اكتب الاسم)","Autre (saisir)"],
@@ -1517,49 +1521,102 @@ APP.udel=async uid=>{const u=users.find(z=>z.uid===uid);if(!u||uid===me.uid||isO
   if(!await ask(L(["حذف حساب «{n}» نهائياً من القائمة؟ تبقى السجلات التي أدخلها كما هي. وإن أراد العودة فعليه تسجيل الدخول من جديد ليُطلب منه الانتظار. (للمنع من العودة استعمل «تعليق».)","Supprimer définitivement « {n} » de la liste ? Ses fiches restent. S'il se reconnecte, il redevient « en attente ». (Pour l'empêcher, utilisez « Suspendre ».)"]).replace("{n}",u.name||u.email)))return;
   try{await store.delUser(uid);logAct("delete","users",uid,u.name||"",null);toast(L(["تم حذف الحساب","Compte supprimé"]))}catch(e){toast(errMsg(e))}};
 APP.uregion=async(uid,r)=>{await store.setUser(uid,{region:r,commune:""});toast(t("regionSet"))};
-APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["لم تُحدَّد مديرية: لن يستطيع الكتابة في باماكو","Aucune direction : écriture impossible à Bamako"]))};
+APP.ucommune=async(uid,c)=>{await store.setUser(uid,{commune:c});toast(c?L(["خُصّص لـ "+c,"Limité à "+tv(c)]):L(["لم تُحدَّد مديرية: لن يستطيع الكتابة في باماكو","Aucune commune : écriture impossible à Bamako"]))};
 
 /* ---------- الخريطة ---------- */
-let mapObj=null,mapCat="",mapLayer=null;
+let mapObj=null,mapLayer=null,mapEpoch=0,mapNearEpoch=0;
+const mapFilters={category:"",region:"",commune:"",quarter:"",query:"",status:"verified"};
+const mapText=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toLowerCase().trim();
+function mapGps(v){
+ if(typeof v!=="string")return null;
+ const m=v.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)$/);
+ if(!m)return null;
+ const g=[Number(m[1]),Number(m[2])];
+ return g.every(Number.isFinite)&&Math.abs(g[0])<=90&&Math.abs(g[1])<=180&&!(g[0]===0&&g[1]===0)?g:null;
+}
+function mapFilterRows(rows,f,allowPending=false,translate=v=>v){
+ const q=mapText(f.query);
+ return rows.filter(({c,x})=>c!=="duat"&&(allowPending&&f.status==="all"||x.status==="verified")&&(!f.category||c===f.category)&&(!f.region||x.region===f.region)&&(!f.commune||x.commune===f.commune)&&(!f.quarter||x.quarter===f.quarter)&&(!q||mapText([x.name,x.name_fr,x.code,x.region,translate(x.region),x.commune,translate(x.commune),x.city,x.quarter,x.landmark].filter(Boolean).join(" ")).includes(q)));
+}
+function mapDistance(a,b){
+ const r=Math.PI/180,dlat=(b[0]-a[0])*r,dlon=(b[1]-a[1])*r;
+ const h=Math.sin(dlat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dlon/2)**2;
+ return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
+}
+function mapNearest(rows,point){return rows.map(({c,x})=>{const g=mapGps(x.gps);return g?{c,x,g,km:mapDistance(point,g)}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,10)}
+const mapAllowPending=()=>!!me&&canRead()&&me.role!=="guest";
+const mapSource=()=>canRead()?allRows().filter(({c})=>c!=="duat"):[];
+const mapRows=()=>mapFilterRows(mapSource(),mapFilters,mapAllowPending(),tv);
+const mapHash=(c,id)=>"#i/"+c+"/"+encodeURIComponent(id);
+function mapCleanup(){mapEpoch++;mapNearEpoch++;if(mapObj){try{mapObj.stop()}catch(e){}try{mapObj.remove()}catch(e){}mapObj=null;mapLayer=null}}
+function mapCommuneChoices(region,stored,official){return [...new Set([...(region?official:[]),...stored].filter(v=>typeof v==="string"&&v.trim()))]}
+function mapOptions(id,label,options,value,display=v=>v){
+ return '<label for="'+id+'">'+esc(label)+'<select id="'+id+'"><option value="">'+esc(L(["الكل","Tous"]))+'</option>'+options.map(v=>'<option value="'+esc(v)+'" '+(v===value?"selected":"")+'>'+esc(display(v))+'</option>').join("")+'</select></label>';
+}
 function renderMap(){
-  const all=allRows(),withGps=all.filter(({x})=>parseGps(x.gps));
-  return `<div class="tools"><div class="chips">${[["","🗂️ "+t("mapAll")],...ORDER.map(c=>[c,CATS[c].ic+" "+co(c)])].map(([k,l])=>`<button class="chip ${mapCat===k?"on":""}" onclick="APP.mapCat('${k}')">${l}</button>`).join("")}</div>
-   <button class="bp" onclick="APP.near()">${t("nearMe")}</button></div>
-   <div id="nearList"></div><div id="map"></div>${all.length-withGps.length?`<div class="hint" style="margin-top:6px">ℹ️ ${t("noGps",{n:fmt(all.length-withGps.length)})}</div>`:""}`;
+ const source=mapSource();
+ if(!mapAllowPending())mapFilters.status="verified";
+ const rows=source.filter(({c,x})=>(mapAllowPending()&&mapFilters.status==="all"||x.status==="verified")&&(!mapFilters.category||c===mapFilters.category));
+ const uniq=arr=>[...new Set(arr.filter(v=>typeof v==="string"&&v.trim()))].sort((a,b)=>a.localeCompare(b,LANG));
+ const inRegion=rows.filter(({x})=>!mapFilters.region||x.region===mapFilters.region);
+ const inCommune=inRegion.filter(({x})=>!mapFilters.commune||x.commune===mapFilters.commune);
+ return '<div class="sec nm-head"><h2>📍 '+esc(L(["الخريطة الوطنية للمؤسسات","Carte nationale des institutions"]))+'</h2><p class="hint">'+esc(L(["ابحث حسب الاسم أو الموقع. تظهر المؤسسات الموثقة افتراضيًا؛ الإحداثيات غير المسجلة لا تُقدّر.","Recherchez par nom ou lieu. Les fiches vérifiées sont affichées par défaut ; aucune coordonnée manquante n’est estimée."]))+'</p><div class="fg nm-filters">'+
+ '<label class="full" for="nm-query">'+esc(L(["الاسم أو الرقم أو الحي","Nom, numéro ou quartier"]))+'<input id="nm-query" value="'+esc(mapFilters.query)+'" autocomplete="off" placeholder="'+esc(L(["بحث في المؤسسات","Rechercher une institution"]))+'"></label>'+
+ mapOptions("nm-category",L(["نوع المؤسسة","Type d’institution"]),ORDER.filter(c=>c!=="duat"),mapFilters.category,co)+
+ mapOptions("nm-region",L(["الإقليم / المقاطعة","Région / district"]),uniq([...REGIONS,...rows.map(({x})=>x.region)]),mapFilters.region,tv)+
+ mapOptions("nm-commune",L(["المديرية / الدائرة","Commune / cercle"]),mapCommuneChoices(mapFilters.region,uniq(inRegion.map(({x})=>x.commune)),mapFilters.region?officialCommunes(mapFilters.region):[]),mapFilters.commune,tv)+
+ mapOptions("nm-quarter",L(["الحي","Quartier"]),uniq(inCommune.map(({x})=>x.quarter)),mapFilters.quarter)+
+ (mapAllowPending()?'<label for="nm-status">'+esc(L(["حالة الاعتماد","Validation"]))+'<select id="nm-status"><option value="verified" '+(mapFilters.status==="verified"?"selected":"")+'>'+esc(t("verified"))+'</option><option value="all" '+(mapFilters.status==="all"?"selected":"")+'>'+esc(L(["كل السجلات المسموح بها","Toutes les fiches autorisées"]))+'</option></select></label>':'')+
+ '</div><div class="tools"><button class="bs" id="nm-reset">'+esc(L(["إعادة ضبط البحث","Réinitialiser"]))+'</button><button class="bp" id="nm-near">'+esc(t("nearMe"))+'</button></div><div id="nm-count" class="nm-count" role="status"></div></div><div id="nearList"></div><div id="map" aria-label="'+esc(L(["خريطة المؤسسات","Carte des institutions"]))+'"></div><div id="nm-map-message" class="hint" role="status"></div><div id="nm-results"></div>';
+}
+function mapRenderResults(){
+ const node=$("#nm-results"),count=$("#nm-count");if(!node||!count)return;
+ const rows=mapRows(),located=rows.filter(({x})=>mapGps(x.gps)),missing=rows.length-located.length;
+ count.textContent=L(["المؤسسات: ","Institutions : "])+fmt(rows.length)+" · "+L(["على الخريطة: ","Localisées : "])+fmt(located.length)+" · "+L(["دون موقع صالح: ","Sans coordonnées valides : "])+fmt(missing);
+ const sorted=rows.slice().sort((a,b)=>String(a.x.name||"").localeCompare(String(b.x.name||""),LANG));
+ const row=({c,x})=>{const g=mapGps(x.gps);return '<div class="nm-result"><div><b>'+esc(CATS[c].ic+" "+String(x.name||""))+'</b><small>'+esc(locLine(x))+'</small><small>'+esc(x.status==="verified"?t("verified"):t("pending"))+' · '+esc(g?L(["محدد الموقع","Localisée"]):L(["الموقع غير مسجل أو غير صالح","Coordonnées absentes ou invalides"]))+'</small></div><div><a class="bs btnl" href="'+esc(mapHash(c,x.id))+'">'+esc(L(["فتح السجل","Ouvrir"]))+'</a>'+(g?'<button class="bs nm-focus" data-cat="'+esc(c)+'" data-id="'+esc(x.id)+'">'+esc(L(["على الخريطة","Sur la carte"]))+'</button>':'')+'</div></div>'};
+ const pageSize=50;
+ let visible=pageSize;
+ const paint=()=>{node.innerHTML='<div class="sec"><h3>'+esc(L(["نتائج البحث","Résultats"]))+'</h3>'+(sorted.length?sorted.slice(0,visible).map(row).join(""):'<div class="empty">'+esc(L(["لا توجد مؤسسات مطابقة","Aucune institution correspondante"]))+'</div>')+(sorted.length>visible?'<button class="bs" id="nm-more">'+esc(L(["عرض المزيد","Afficher plus"]))+'</button>':'')+'</div>';
+ const more=$("#nm-more");if(more)more.onclick=()=>{visible+=pageSize;paint()};
+ node.querySelectorAll(".nm-focus").forEach(b=>b.onclick=()=>{const found=mapRows().find(({c,x})=>c===b.dataset.cat&&x.id===b.dataset.id);const g=found&&mapGps(found.x.gps);if(g&&mapObj){mapObj.setView(g,15,{animate:false});$("#map")?.scrollIntoView({block:"center"})}else if(g){$("#nm-map-message").textContent=L(["الخريطة غير متاحة؛ يمكنك فتح سجل المؤسسة.","Carte indisponible ; ouvrez la fiche de l’institution."])}});
+ };paint();
 }
 async function afterMap(){
-  const el=$("#map");if(!el)return;
-  try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")}catch(e){el.innerHTML=`<div class="empty">${t("mapLoadErr")}</div>`;return}
-  if(mapObj){mapObj.remove();mapObj=null}
-  mapObj=L_.map(el,{zoomControl:true}).setView([17.2,-3.5],5);
-  L_.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(mapObj);
-  drawMarkers();
+ const el=$("#map");if(!el)return;mapCleanup();const epoch=mapEpoch;
+ const active=()=>view==="map"&&mapEpoch===epoch&&el.isConnected&&$("#map")===el&&canRead();
+ const filters={category:"nm-category",region:"nm-region",commune:"nm-commune",quarter:"nm-quarter",status:"nm-status"};
+ for(const [k,id] of Object.entries(filters)){const node=$("#"+id);if(node)node.onchange=()=>{mapFilters[k]=node.value;if(["category","status"].includes(k)){mapFilters.region="";mapFilters.commune="";mapFilters.quarter=""}else if(k==="region"){mapFilters.commune="";mapFilters.quarter=""}else if(k==="commune")mapFilters.quarter="";render()}}
+ $("#nm-query").oninput=e=>{mapFilters.query=e.target.value;mapNearEpoch++;$("#nearList").innerHTML="";mapRenderResults();drawMarkers()};
+ $("#nm-reset").onclick=()=>{Object.assign(mapFilters,{category:"",region:"",commune:"",quarter:"",query:"",status:"verified"});render()};
+ $("#nm-near").onclick=()=>APP.near();
+ mapRenderResults();
+ try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");if(!active())return;
+ mapObj=window.L.map(el,{zoomControl:true,preferCanvas:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([17.2,-3.5],5,{animate:false});
+ const tiles=window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapObj);
+ tiles.on("tileerror",()=>{if(active())$("#nm-map-message").textContent=L(["تعذر تحميل بعض أجزاء الخريطة؛ قائمة النتائج متاحة.","Certaines tuiles sont indisponibles ; la liste reste accessible."])});
+ drawMarkers();
+ }catch(e){if(active()){$("#nm-map-message").textContent=L(["الخريطة غير متاحة حاليًا؛ استخدم قائمة النتائج.","Carte indisponible ; utilisez la liste des résultats."]);el.innerHTML='<div class="empty">'+esc(t("mapLoadErr"))+'</div>'}}
 }
-const L_={map:(...a)=>window.L.map(...a),tileLayer:(...a)=>window.L.tileLayer(...a)};
 function drawMarkers(){
-  if(!mapObj)return;if(mapLayer)mapLayer.remove();mapLayer=window.L.layerGroup().addTo(mapObj);
-  const pts=[];
-  allRows().filter(({c})=>!mapCat||c===mapCat).forEach(({c,x})=>{const g=parseGps(x.gps);if(!g)return;pts.push(g);
-    window.L.circleMarker(g,{radius:8,color:"#fff",weight:2,fillColor:CATCOL[c],fillOpacity:.95}).addTo(mapLayer)
-     .bindPopup(`<b>${CATS[c].ic} ${esc(x.name)}</b><br>${esc(locLine(x))}<br><a href="#i/${c}/${esc(x.id)}">${t("openCard")} ←</a>`)});
-  if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14});
+ if(!mapObj)return;if(mapLayer)mapLayer.remove();mapLayer=window.L.layerGroup().addTo(mapObj);
+ const pts=[];
+ for(const {c,x} of mapRows()){const g=mapGps(x.gps);if(!g)continue;pts.push(g);window.L.circleMarker(g,{radius:7,color:"#fff",weight:2,fillColor:CATCOL[c]||"#0f5132",fillOpacity:.9}).addTo(mapLayer).bindPopup('<b>'+esc(CATS[c].ic+" "+String(x.name||""))+'</b><br>'+esc(locLine(x))+'<br><a href="'+esc(mapHash(c,x.id))+'">'+esc(t("openCard"))+'</a>')}
+ if(pts.length)mapObj.fitBounds(pts,{padding:[30,30],maxZoom:14,animate:false});else mapObj.setView([17.2,-3.5],5,{animate:false});
 }
-APP.mapCat=k=>{mapCat=k;document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b.getAttribute("onclick")===`APP.mapCat('${k}')`));drawMarkers()};
 APP.near=()=>{
-  const box=$("#nearList");box.innerHTML=`<div class="nearbox"><div class="count">${t("nearWait")}</div></div>`;
-  box.scrollIntoView({behavior:"smooth",block:"center"});
-  navigator.geolocation.getCurrentPosition(p=>{
-    const me2=[p.coords.latitude,p.coords.longitude];
-    const d=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
-    const list=allRows().filter(({c})=>!mapCat||c===mapCat).map(({c,x})=>{const g=parseGps(x.gps);return g?{c,x,km:d(me2,g)}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,10);
-    if(mapObj){window.L.circleMarker(me2,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);
-      const near3=list.slice(0,3).map(r=>parseGps(r.x.gps));
-      try{mapObj.fitBounds([me2,...near3],{padding:[40,40],maxZoom:15})}catch(e){mapObj.setView(me2,13)}
-      if(near3[0])window.L.polyline([me2,near3[0]],{color:"#d23",weight:3,dashArray:"6 8"}).addTo(mapLayer)}
-    box.innerHTML=list.length?`<div class="nearbox"><div class="sech" style="margin-top:0"><h3>📍 ${t("nearest")} (${fmt(list.length)})</h3></div><div class="list">${list.map(({c,x,km},i)=>`<div class="nr${i?"":" nr1"}">${i?"":`<div class="nrb">${L(["🥇 الأقرب إليك","🥇 Le plus proche"])}</div>`}${card(c,x,true).replace('<h3>',`<span class="km">${km<1?fmt(Math.round(km*1000))+" m":fmt(Math.round(km*10)/10)+" "+t("km")}</span><h3>`)}</div>`).join("")}</div></div>`
-      :`<div class="nearbox"><div class="empty">${L(["لا توجد مؤسسات مسجَّل موقعها في هذا التصنيف","Aucune institution géolocalisée dans cette catégorie"])}</div></div>`;
-    box.scrollIntoView({behavior:"smooth",block:"start"});
-  },()=>{box.innerHTML=`<div class="nearbox"><div class="banner">${t("nearErr")}</div></div>`;box.scrollIntoView({behavior:"smooth",block:"center"})},{enableHighAccuracy:true,timeout:15000});
+ const box=$("#nearList");if(view!=="map"||!box||!canRead())return;const epoch=++mapNearEpoch;
+ const active=()=>view==="map"&&mapNearEpoch===epoch&&box.isConnected&&canRead();
+ const error=()=>{if(active())box.textContent=t("nearErr")};
+ if(!navigator.geolocation){error();return}
+ box.textContent=t("nearWait");
+ navigator.geolocation.getCurrentPosition(p=>{
+  if(!active())return;const point=[p.coords.latitude,p.coords.longitude];
+  if(!point.every(Number.isFinite)){error();return}
+  const list=mapNearest(mapRows(),point);
+  if(mapObj&&mapLayer){drawMarkers();window.L.circleMarker(point,{radius:9,color:"#fff",weight:3,fillColor:"#d23",fillOpacity:1}).addTo(mapLayer);mapObj.fitBounds([point,...list.slice(0,3).map(z=>z.g)],{padding:[40,40],maxZoom:15,animate:false})}
+  box.innerHTML='<div class="nearbox"><h3>'+esc(t("nearest"))+'</h3><p class="hint">'+esc(L(["المسافة بخط مستقيم وليست مسافة الطريق. لا يُحفظ موقعك.","Distance à vol d’oiseau, non routière. Votre position n’est pas enregistrée."]))+'</p>'+list.map(({c,x,km})=>'<div class="nm-result"><a href="'+esc(mapHash(c,x.id))+'">'+esc(CATS[c].ic+" "+String(x.name||""))+'</a><b>'+esc(km<1?fmt(Math.round(km*1000))+" m":fmt(Math.round(km*10)/10)+" km")+'</b></div>').join("")+(list.length?"":'<p>'+esc(L(["لا توجد نتائج محددة الموقع.","Aucun résultat géolocalisé."]))+'</p>')+'</div>';
+ },error,{enableHighAccuracy:false,timeout:15000,maximumAge:0});
 };
 
 /* ---------- الرسوم ---------- */
@@ -1585,15 +1642,128 @@ function renderAbout(){
 }
 
 /* ---------- لوحة المندوبين ---------- */
-function renderDash(){
-  const scope=isRegAdmin()?allRows().filter(({x})=>x.region===me.region):allRows();
-  const by={};scope.forEach(({x})=>{const k=x.createdBy||"?";by[k]=by[k]||{name:x.createdByName||"?",n:0,v:0,last:""};by[k].n++;if(x.status==="verified")by[k].v++;if((x.updatedAt||"")>by[k].last)by[k].last=x.updatedAt||""});
-  const rows=Object.values(by).sort((a,b)=>b.n-a.n);
-  const empty=REGIONS.filter(r=>!allRows().some(({x})=>x.region===r));
-  return `<div class="banner">${t("dashIntro")}</div>
-  <div class="sec"><h2>👤 ${t("delegate")}</h2>${rows.length?`<div class="tw"><table><tr><th>${t("delegate")}</th><th class="num">${t("entries")}</th><th class="num">${t("verifiedN")}</th><th>${t("lastAct")}</th></tr>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num"><b>${fmt(r.n)}</b></td><td class="num">${fmt(r.v)}</td><td>${dfmt(r.last)}</td></tr>`).join("")}</table></div>`:`<div class="empty">—</div>`}</div>
-  ${isAdmin()?`<div class="sec"><h2>⚠️ ${t("weakRegions")}</h2>${empty.length?`<div class="chips">${empty.map(r=>`<span class="chip">${esc(tv(r))}</span>`).join("")}</div>`:t("allCovered")}</div>`:""}`;
+// V91: dashboard uses only the currently visible records, never raw/hidden records.
+const dashFilter={region:"",commune:"",quarter:"",category:"",period:"all",month:"",year:""};
+function dashScope(rows,profile,bamako){
+ if(!profile||profile.suspended&&!profile.owner)return [];
+ if(profile.role==="admin")return rows;
+ if(profile.role!=="regadmin"||!profile.region||(profile.region===bamako&&!profile.commune))return [];
+ return rows.filter(({x})=>x.region===profile.region&&(!profile.commune||x.commune===profile.commune));
 }
+function dashSelect(rows,f){
+ return rows.filter(({c,x})=>(!f.category||f.category===c)&&(!f.region||f.region===x.region)&&(!f.commune||f.commune===x.commune)&&(!f.quarter||f.quarter===x.quarter));
+}
+function dashPeriod(f){
+ if(f.period==="month"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(f.month))return f.month;
+ if(f.period==="year"&&/^\d{4}$/.test(f.year))return f.year;
+ return "";
+}
+function dashMetrics(rows,period,bamako,gps){
+ const m={total:0,verified:0,pending:0,located:0,locatable:0,missing:0,created:0,verifiedPeriod:0,updated:0};
+ const match=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v))&&(!period||v.startsWith(period));
+ for(const {c,x} of rows){
+  m.total++;if(x.status==="verified")m.verified++;else m.pending++;
+  const eligible=c!=="duat";
+  const hasGps=eligible&&!!gps(x.gps);
+  if(eligible){m.locatable++;if(hasGps)m.located++}
+  if(!x.name||!x.region||!x.commune||!(x.region===bamako?x.quarter:x.city||x.quarter)||(eligible&&!hasGps))m.missing++;
+  if(match(x.createdAt))m.created++;
+  if(x.status==="verified"&&match(x.verifiedAt))m.verifiedPeriod++;
+  if(match(x.updatedAt))m.updated++;
+ }
+ return m;
+}
+function dashGroups(rows,key,expected=[]){
+ const groups=new Map(expected.map(k=>[k,[]]));
+ for(const r of rows){const k=key(r)||"";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+ return [...groups];
+}
+function dashActivity(rows,period){
+ const by=new Map();
+ const match=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v))&&(!period||v.startsWith(period));
+ for(const {x} of rows){
+  if(match(x.createdAt)){const k=x.createdBy||"";if(!by.has(k))by.set(k,{name:x.createdByName||"",created:0,updated:0});by.get(k).created++}
+  if(match(x.updatedAt)){const k=x.updatedBy||"";if(!by.has(k))by.set(k,{name:x.updatedByName||"",created:0,updated:0});by.get(k).updated++}
+ }
+ return [...by.values()].sort((a,b)=>b.created-a.created||b.updated-a.updated);
+}
+const dashAllowed=()=>isAdmin()||isRegAdmin()&&!!me.region&&(me.region!==BAMAKO||!!me.commune);
+const dashRows=()=>dashAllowed()?dashScope(allRows(),me,BAMAKO):[];
+const dashStats=(rows,p)=>dashMetrics(rows,p,BAMAKO,mapGps);
+function dashOptions(){
+ const source=dashRows(),f={...dashFilter};
+ if(!isAdmin()){f.region=me.region;f.commune=me.commune||f.commune}
+ const uniq=xs=>[...new Set(xs.filter(v=>typeof v==="string"&&v.trim()))];
+ const cats=ORDER.slice();
+ if(!cats.includes(f.category))f.category="";
+ const byCat=source.filter(({c})=>!f.category||c===f.category);
+ const regions=isAdmin()?uniq([...REGIONS,...byCat.map(({x})=>x.region)]):[me.region];
+ if(f.region&&!regions.includes(f.region))f.region="";
+ const local=byCat.filter(({x})=>!f.region||x.region===f.region);
+ const communes=!isAdmin()&&me.commune?[me.commune]:uniq([...(f.region?officialCommunes(f.region):[]),...local.map(({x})=>x.commune)]);
+ if(f.commune&&!communes.includes(f.commune))f.commune="";
+ const quarters=uniq(local.filter(({x})=>!f.commune||x.commune===f.commune).map(({x})=>x.quarter));
+ if(f.quarter&&!quarters.includes(f.quarter))f.quarter="";
+ return {source,f,cats,regions,communes,quarters};
+}
+function dashModel(){
+ const {source,f,cats,regions,communes,quarters}=dashOptions(),rows=dashSelect(source,f),period=dashPeriod(f);
+ const key=f.quarter?"quarter":f.commune?"quarter":f.region?"commune":"region";
+ const expected=f.quarter?[f.quarter]:f.commune?quarters:f.region?communes:regions;
+ const geo=dashGroups(rows,r=>r.x[key],expected).map(([name,rs])=>({name,...dashStats(rs,period)}));
+ const categories=dashGroups(rows,r=>r.c,f.category?[f.category]:cats).map(([name,rs])=>({name,...dashStats(rs,period)}));
+ return {f,period,rows,geo,categories,tot:dashStats(rows,period),activity:dashActivity(rows,period),key,regions,communes,quarters,cats};
+}
+const dashLabel=k=>L(({total:["السجلات الحالية","Fiches actuelles"],verified:["موثّقة حاليًا","Vérifiées actuellement"],pending:["غير موثّقة","Non vérifiées"],located:["مواقع صالحة","Coordonnées valides"],missing:["بيانات أساسية ناقصة","Données essentielles incomplètes"],created:["أُنشئت خلال الفترة","Créées durant la période"],verifiedPeriod:["موثّقة الآن وآخر توثيق خلال الفترة","Vérifiées, dernière validation durant la période"],updated:["آخر تعديل خلال الفترة","Dernière modification durant la période"]})[k]);
+const dashKeys=["total","verified","pending","located","missing","created","verifiedPeriod","updated"];
+function dashTable(rows,translate){
+ return '<div class="tw"><table class="d91-table"><thead><tr><th>'+esc(L(["الوحدة","Unité"]))+'</th>'+dashKeys.map(k=>'<th>'+esc(dashLabel(k))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(translate(r.name)||L(["غير محدد","Non précisé"]))+'</td>'+dashKeys.map(k=>'<td class="num">'+fmt(r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function renderDash(){
+ if(!dashAllowed())return '<div class="empty">'+esc(t("adminOnly"))+'</div>';
+ const d=dashModel(),f=d.f,m=d.tot,scope=isAdmin()?L(["النطاق الوطني (السجلات الظاهرة)","Périmètre national (fiches visibles)"]):[tv(me.region),me.commune?tv(me.commune):""].filter(Boolean).join(" · ");
+ const selected=(v,k)=>v===k?" selected":"";
+ const percent=(n,t)=>t?fmt(Math.round(n/t*100))+"%":"—";
+ const kp=k=>'<div class="numc"><b>'+fmt(m[k])+'</b><small>'+esc(dashLabel(k))+'</small></div>';
+ return '<section class="sec d91"><div class="prhd"><img src="logo.png" alt=""><div><b>'+esc(t("org"))+'</b><h2>'+esc(L(["لوحة القيادة الإدارية","Tableau de bord administratif"]))+'</h2><div class="hint">'+esc(scope)+'</div></div></div>'+
+ '<p class="hint">'+esc(L(["إحصاءات السجلات الظاهرة حاليًا، وليست تعدادًا لجميع مؤسسات مالي. الفترة تخص تواريخ الإنشاء وآخر تعديل وآخر اعتماد فقط؛ ليست سجلًا تاريخيًا للعمليات.","Statistiques des fiches actuellement visibles, non un recensement exhaustif du Mali. La période concerne les dates de création, dernière modification et dernière validation, non un historique des opérations."]))+'</p>'+
+ '<div class="fg noprint">'+
+ (isAdmin()?mapOptions("d91-region",t("region"),d.regions,f.region,tv):"")+
+ (isAdmin()||!me.commune?mapOptions("d91-commune",L(["المديرية / الدائرة","Commune / Cercle"]),d.communes,f.commune,tv):"")+
+ mapOptions("d91-quarter",L(["الحي","Quartier"]),d.quarters,f.quarter)+mapOptions("d91-category",L(["نوع المؤسسة","Type d’institution"]),d.cats,f.category,cl)+
+ '<label>'+esc(L(["الفترة","Période"]))+'<select onchange="APP.dashSet(\'period\',this.value)"><option value="all"'+selected(f.period,"all")+'>'+esc(L(["كل التواريخ","Toutes dates"]))+'</option><option value="month"'+selected(f.period,"month")+'>'+esc(L(["شهري","Mensuel"]))+'</option><option value="year"'+selected(f.period,"year")+'>'+esc(L(["سنوي","Annuel"]))+'</option></select></label>'+
+ (f.period==="month"?'<label>'+esc(L(["الشهر","Mois"]))+'<input type="month" value="'+esc(f.month)+'" onchange="APP.dashSet(\'month\',this.value)"></label>':f.period==="year"?'<label>'+esc(L(["السنة","Année"]))+'<input type="number" min="1900" max="2100" value="'+esc(f.year)+'" onchange="APP.dashSet(\'year\',this.value)"></label>':"")+'</div>'+
+ '<div class="tools noprint"><button class="bs" onclick="APP.dashReset()">'+esc(L(["إعادة ضبط","Réinitialiser"]))+'</button><button class="bs" onclick="APP.dashExport()">'+esc(L(["تصدير CSV","Exporter CSV"]))+'</button><button class="bp" onclick="print()">'+esc(t("prGo"))+'</button></div>'+
+ '<p class="hint">'+esc(L(["الفترة: ","Période : "])+(d.period||L(["كل التواريخ","Toutes dates"])))+'</p><div class="numg">'+dashKeys.map(kp).join("")+'</div>'+
+ '<div class="d91-rates"><div><b>'+percent(m.verified,m.total)+'</b>'+esc(L(["نسبة التوثيق","Taux de validation"]))+'</div><div><b>'+percent(m.located,m.locatable)+'</b>'+esc(L(["اكتمال المواقع (المؤسسات فقط)","Géolocalisation (institutions uniquement)"]))+'</div><div><b>'+percent(d.geo.filter(r=>r.total>0).length,d.geo.length)+'</b>'+esc(L(["الوحدات المعروضة ذات سجلات","Unités affichées avec fiches"]))+'</div></div>'+
+ '<h3>'+esc(L(["التوزيع الجغرافي","Répartition géographique"]))+'</h3>'+dashTable(d.geo,tv)+
+ '<h3>'+esc(L(["حسب نوع المؤسسة","Par type d’institution"]))+'</h3>'+dashTable(d.categories,k=>CATS[k]?cl(k):k)+
+ '<h3>'+esc(L(["المساهمون: الإنشاء وآخر تعديل","Contributeurs : création et dernière modification"]))+'</h3><p class="hint">'+esc(L(["تُحسب السجلات الحالية المنسوبة إلى كل مساهم، وليس عدد جميع عمليات التعديل.","Comptage des fiches actuelles attribuées à chaque contributeur, non de toutes les modifications."]))+'</p>'+
+ '<div class="tw"><table><thead><tr><th>'+esc(t("delegate"))+'</th><th>'+esc(dashLabel("created"))+'</th><th>'+esc(dashLabel("updated"))+'</th></tr></thead><tbody>'+d.activity.map(r=>'<tr><td>'+esc(r.name||L(["غير محدد","Non précisé"]))+'</td><td>'+fmt(r.created)+'</td><td>'+fmt(r.updated)+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<p class="hint">'+esc(L(["لا تُحتسب مواقع الدعاة الأفراد في مؤشر المواقع. نقص البيانات هنا يعني غياب الاسم أو الإقليم أو المديرية/الدائرة أو الحي/المدينة أو الإحداثيات المطلوبة.","Les positions des personnes sont exclues du taux GPS. Données incomplètes : nom, région, commune/cercle, quartier/ville ou coordonnées requises."]))+'</p></section>';
+}
+APP.dashSet=(k,v)=>{
+ if(!dashAllowed()||!Object.hasOwn(dashFilter,k))return;
+ const d=dashOptions();
+ if(k==="region"&&(!isAdmin()||v&&!d.regions.includes(v)))return;
+ if(k==="commune"&&(!isAdmin()&&me.commune||v&&!d.communes.includes(v)))return;
+ if(k==="quarter"&&v&&!d.quarters.includes(v)||k==="category"&&v&&!d.cats.includes(v))return;
+ if(k==="period"&&!["all","month","year"].includes(v))return;
+ if(k==="month"&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||k==="year"&&!/^(19\d{2}|20\d{2}|2100)$/.test(v))return;
+ dashFilter[k]=v;
+ if(k==="region"){dashFilter.commune="";dashFilter.quarter=""}if(k==="commune")dashFilter.quarter="";
+ if(k==="period"){const now=new Date().toISOString();if(!dashFilter.month)dashFilter.month=now.slice(0,7);if(!dashFilter.year)dashFilter.year=now.slice(0,4)}
+ render();
+};
+APP.dashReset=()=>{if(!dashAllowed())return;Object.assign(dashFilter,{region:"",commune:"",quarter:"",category:"",period:"all",month:"",year:""});render()};
+function dashCsvCell(v){let s=String(v??"");if(/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+APP.dashExport=()=>{
+ if(!dashAllowed())return;
+ const d=dashModel(),header=[L(["التجميع","Regroupement"]),L(["الوحدة","Unité"]),...dashKeys.map(dashLabel),L(["الفترة","Période"])];
+ const lines=[header,...d.geo.map(r=>[d.key,tv(r.name),...dashKeys.map(k=>r[k]),d.period||"all"]),...d.categories.map(r=>["category",cl(r.name),...dashKeys.map(k=>r[k]),d.period||"all"])];
+ dl("CSM-dashboard-"+new Date().toISOString().slice(0,10)+".csv","\ufeff"+lines.map(r=>r.map(dashCsvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+};
+function bindDash(){for(const k of ["region","commune","quarter","category"]){const el=$("#d91-"+k);if(el)el.onchange=()=>APP.dashSet(k,el.value)}}
 
 /* ---------- سجل التعديلات ---------- */
 function renderLogs(){
@@ -1613,7 +1783,7 @@ function renderImport(){
    <div id="impRes"></div></div>${pasteBox()}${jsonImportBox()}`;
 }
 APP.impCat=c=>{impCat=c;impRows=[];render()};
-const impCols=()=>fieldsOf(impCat).filter(f=>f.t!=="gps").map(f=>f.k==="commune"?(LANG==="fr"?"Direction / Cercle":"المديرية / الدائرة"):L(f.l));
+const impCols=()=>fieldsOf(impCat).filter(f=>f.t!=="gps").map(f=>f.k==="commune"?(LANG==="fr"?"Commune / Cercle":"المديرية / الدائرة"):L(f.l));
 APP.impTpl=()=>dl(`CSM-${impCat}-modele.csv`,"\ufeff"+impCols().join(",")+"\r\n","text/csv;charset=utf-8");
 // تحويل صفوف (رأس العمود ← القيمة) إلى سجلات، يشترك فيه ملف Excel واللصق المباشر
 function impMap(rows,defRegion){
@@ -1621,9 +1791,10 @@ function impMap(rows,defRegion){
   const norm=s=>String(s||"").trim().toLowerCase();
   const regMap={};REGIONS.forEach(r=>{regMap[norm(r)]=r;if(FRV[r])regMap[norm(FRV[r])]=r});["مقاطعة بماكو","باماكو","بماكو","bamako","district de bamako"].forEach(z=>regMap[norm(z)]=BAMAKO);
   const optBack={};Object.entries(FRV).forEach(([ar,fr])=>{optBack[norm(fr)]=ar;optBack[norm(ar)]=ar});
+  DIRECTORATES.forEach(d=>{const fr=FRV[d];if(fr&&fr.startsWith("Commune "))optBack[norm(fr.replace(/^Commune /,"Direction "))]=d});
   let bad=0;const out=[];
   rows.forEach(r=>{const o={};const keys=Object.keys(r);
-    fs.forEach(f=>{const alias=f.k==="commune"?["المديرية / الدائرة","direction / cercle","المديرية","الدائرة","direction","cercle"]:f.priv?["الهاتف","هاتف","phone","téléphone","telephone","tel","رقم الهاتف"]:[];const k=keys.find(h=>norm(h)===norm(f.l[0])||norm(h)===norm(f.l[1])||norm(h)===f.k||alias.includes(norm(h)));if(!k)return;let v=String(r[k]).trim();if(!v)return;
+    fs.forEach(f=>{const alias=f.k==="commune"?["المديرية / الدائرة","commune / cercle","cercle / commune","direction / cercle","cercle / direction","المديرية","الدائرة","commune","direction","cercle"]:f.priv?["الهاتف","هاتف","phone","téléphone","telephone","tel","رقم الهاتف"]:[];const k=keys.find(h=>norm(h)===norm(f.l[0])||norm(h)===norm(f.l[1])||norm(h)===f.k||alias.includes(norm(h)));if(!k)return;let v=String(r[k]).trim();if(!v)return;
       if(f.priv){o.__ph=v;return}
       if(f.t==="num")v=num(v);else if(f.t==="chk")v=v.split(/[\/،,;]/).map(z=>optBack[norm(z)]||z.trim()).filter(Boolean);else if(f.t==="sel")v=f.k==="region"?(regMap[norm(v)]||""):(optBack[norm(v)]||v);
       o[f.k]=v});
@@ -1860,7 +2031,7 @@ APP.structCsv=()=>{
 /* ================= الشجرة التنظيمية والتغطية ================= */
 Object.assign(S,{
  treeV:["🌳 الشجرة التنظيمية","🌳 Arborescence"],listV:["📋 القائمة","📋 Liste"],
- covT:["تغطية المكاتب","Couverture des bureaux"],covR:["{n} من {t} إقليماً","{n} région(s) sur {t}"],covC:["{n} من {t} دائرة","{n} cercle(s) sur {t}"],covD:["{n} من 8 مديريات","{n} direction(s) sur 8"],
+ covT:["تغطية المكاتب","Couverture des bureaux"],covR:["{n} من {t} إقليماً","{n} région(s) sur {t}"],covC:["{n} من {t} دائرة","{n} cercle(s) sur {t}"],covD:["{n} من 8 مديريات","{n} commune(s) sur 8"],
  covMissing:["أقاليم بلا مكتب: ","Régions sans bureau : "],noOffice:["لا مكتب بعد","Pas encore de bureau"]
 });
 let offView=ls.get("csm-offview","list");
@@ -2213,7 +2384,7 @@ APP.renumM=async()=>{if(!isAdmin())return;
     logAct("edit","settings","",`renumber mosques ${ch}/${plan.length}`,null);toast(t("rnDone",{n:fmt(ch)}))}
   catch(e){toast(errMsg(e))}finally{_numBusy=false;render()}};
 function renumBox(){return `<div class="sec"><h2>🔢 ${t("rnT")}</h2><div class="hint">${t("rnHint")}</div><button class="bp" style="margin-top:8px" onclick="APP.renumM()">${t("rnB")}</button></div>`}
-Object.assign(S,{rnT:["إعادة ترقيم المساجد","Renuméroter les mosquées"],rnHint:["رقم 1 دائما لجامع ماغامبا دومبيا (مقر التجمع)، ثم مساجد باماكو من 2 بترتيب المديريات (الأولى فالثانية…)، ثم الأقاليم من 501 بترتيبها (كاي، كوليكورو، سيكاسو، سيغو…)، وداخل كل إقليم حسب الدوائر. المسجد الجديد في باماكو يأخذ الرقم التالي لمساجد باماكو، وفي الأقاليم التالي لمساجد الأقاليم. ويمكن إعادة الترقيم متى شئت.","Numérotation nationale unique : 1 = Mosquée Maghamba Doumbia, puis les directions de Bamako, puis les régions dans l'ordre."],
+Object.assign(S,{rnT:["إعادة ترقيم المساجد","Renuméroter les mosquées"],rnHint:["رقم 1 دائما لجامع ماغامبا دومبيا (مقر التجمع)، ثم مساجد باماكو من 2 بترتيب المديريات (الأولى فالثانية…)، ثم الأقاليم من 501 بترتيبها (كاي، كوليكورو، سيكاسو، سيغو…)، وداخل كل إقليم حسب الدوائر. المسجد الجديد في باماكو يأخذ الرقم التالي لمساجد باماكو، وفي الأقاليم التالي لمساجد الأقاليم. ويمكن إعادة الترقيم متى شئت.","Numérotation nationale unique : 1 = Mosquée Maghamba Doumbia, puis les communes de Bamako, puis les régions dans l'ordre."],
  rnB:["🔢 إعادة الترقيم الآن","🔢 Renuméroter maintenant"],rnQ:["إعادة ترقيم {n} مسجدا؟ ستتغير أرقامها الحالية.","Renuméroter {n} mosquées ?"],rnDone:["✅ أُعيد ترقيم {n} مسجدا","✅ {n} mosquée(s) renumérotée(s)"]});
 
 /* ================= اللصق المباشر =================
@@ -2454,7 +2625,7 @@ function unifyBox(){
   if(isRegAdmin()&&!isAdmin())unR=me.region||"__none"; // مشرف الإقليم: إقليمه فقط
   const vals={};ORDER.forEach(c=>data[c].forEach(x=>{if(unR&&x.region!==unR)return;const v=String(x[unF]||"").trim();if(v)vals[v]=(vals[v]||0)+1}));
   const list=Object.entries(vals).sort((a,b)=>a[0].localeCompare(b[0],"ar"));
-  const lab={city:t("cityL"),quarter:t("quarterL"),commune:L(["الدائرة / المديرية","Cercle / Direction"])};
+  const lab={city:t("cityL"),quarter:t("quarterL"),commune:L(["الدائرة / المديرية","Cercle / Commune"])};
   return `<div class="sec"><h2>🔤 ${t("unT")}</h2><div class="hint">${t("unHint")}</div>
    <div class="fg" style="margin-top:8px"><div><label>${t("unField")}</label><select onchange="APP.unF(this.value)">${Object.entries(lab).map(([k,l])=>`<option value="${k}" ${unF===k?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
    ${isAdmin()?`<div><label>${t("region")}</label><select onchange="APP.unR(this.value)"><option value="">${t("allRegions")}</option>${REGIONS.map(r=>`<option value="${r}" ${unR===r?"selected":""}>${esc(tv(r))}</option>`).join("")}</select></div>`:`<div><label>${t("region")}</label><div class="count" style="padding:10px 0">${esc(tv(me.region||"—"))}</div></div>`}</div>
@@ -2469,7 +2640,7 @@ Object.assign(S,{repOff:["مكاتب التجمع حسب المستوى","Bureau
  unField:["الخانة","Champ"],unVal:["الصيغة المكتوبة","Valeur saisie"],unRen:["تصحيح","Corriger"],unQ:["اكتب الصيغة الموحدة بدل «{v}»:","Nouvelle orthographe pour « {v} » :"],unDone:["✅ صُحّح {n} سجلا","✅ {n} fiche(s) corrigée(s)"]});
 
 /* ================= طباعة قوائم المؤسسات حسب المكان والحالة ================= */
-Object.assign(S,{prList:["طباعة","Imprimer"],allDirs:["كل المديريات","Toutes les directions"],allCercles:["كل الدوائر","Tous les cercles"],
+Object.assign(S,{prList:["طباعة","Imprimer"],allDirs:["كل المديريات","Toutes les communes"],allCercles:["كل الدوائر","Tous les cercles"],
  allCities:["كل المدن والقرى","Toutes les villes et villages"],allQuarters:["كل الأحياء","Tous les quartiers"],
  prTitle:["قائمة {c}","Liste : {c}"],prFilt:["التصفية","Filtre"],prAll:["كل مالي","Tout le Mali"],prDate:["تاريخ الطباعة","Imprimé le"],
  prTot:["المجموع: {n} — ✅ موثق {v} · 🕓 قيد المراجعة {p}","Total : {n} — ✅ vérifiées {v} · 🕓 en attente {p}"],
@@ -2940,7 +3111,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="89";
+const APP_VERSION="91";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
@@ -2948,44 +3119,84 @@ Object.assign(S,{
  verL:["الإصدار","Version"]
 });
 let _swReg=null,_updShown=false;
-async function hardRefresh(){
-  try{if(_swReg){await _swReg.update().catch(()=>{});if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
-  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>/^csm-v[0-9]+$/.test(k)).map(k=>caches.delete(k)))}catch(e){}
-  ls.set("csm-justupd",1);
-  location.replace(location.pathname+"?u="+Date.now()+location.hash);
+let _refreshing=false,_checkPromise=null,_targetVersion="",_lastCheck=0;
+function updateVersion(v){return typeof v==="string"&&/^[1-9]\d{0,8}$/.test(v)?Number(v):null}
+function updateDecision(remote,local){const r=updateVersion(remote),l=updateVersion(local);return r===null||l===null||r<l?"unknown":r===l?"current":"new"}
+function updateBusy(){
+ if(document.getElementById("dlg")?.open)return true;
+ if(["quick","settings","import","unify"].includes(view))return true;
+ if(document.querySelector('#af input:focus, textarea:focus, input:focus, select:focus'))return true;
+ return [...document.querySelectorAll("#af input")].some(e=>!!e.value);
+}
+const busy=()=>updateBusy();
+function syncUpdateUI(){
+ const btn=$("#publicUpdateBtn"),ver=$("#publicUpdateVersion");
+ if(btn)btn.textContent=t("updBtn");
+ if(ver)ver.textContent=t("verL")+" "+APP_VERSION;
+ if($("#updbar"))updBanner(_targetVersion,true);
 }
 async function remoteVersion(){
-  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return null;const j=await r.json();return String(j.v||"")}catch(e){return null}
+ try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store",credentials:"same-origin",signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined});
+ if(!r.ok)return null;const j=await r.json();return updateVersion(j.v)!==null?j.v:null}catch(e){return null}
 }
-const busy=()=>dlg&&dlg.open&&!!document.getElementById("frm");
-function updBanner(){
-  if(_updShown)return;_updShown=true;
-  const b=document.createElement("div");b.id="updbar";
-  b.innerHTML=`<span>${t("updAvail")}</span><button class="bp" onclick="APP.update()">${t("updNow")}</button><button class="x" onclick="this.parentNode.remove()">✕</button>`;
-  document.body.appendChild(b);
+function updBanner(v=_targetVersion,force=false){
+ if(updateDecision(v,APP_VERSION)!=="new")return;
+ _targetVersion=v;
+ let b=$("#updbar");
+ if(b&&!force)return;
+ if(!b){b=document.createElement("div");b.id="updbar";document.body.appendChild(b)}
+ _updShown=true;
+ b.innerHTML='<span>'+esc(t("updAvail"))+' · V'+esc(v)+'</span><button class="bp" onclick="APP.update()">'+esc(t("updNow"))+'</button><button class="x" aria-label="'+esc(L(["إغلاق","Fermer"]))+'" onclick="this.parentNode.remove()">✕</button>';
 }
-async function checkUpdate(manual){
-  if(!navigator.onLine){if(manual)toast(t("updOff"));return}
-  const v=await remoteVersion();
-  if(v&&v!==APP_VERSION){
-    // منع التكرار: محاولة تلقائية واحدة لكل إصدار، وبعدها شريط «تحديث الآن»
-    if(busy()||ls.get("csm-updtried","")===v)updBanner();else{ls.set("csm-updtried",v);hardRefresh()}return}
-  if(manual)toast(t("updLatest",{v:APP_VERSION}));
+async function hardRefresh(v=_targetVersion,manual=false){
+ if(_refreshing||updateDecision(v,APP_VERSION)!=="new")return;
+ if(busy()){
+  updBanner(v);
+  if(!manual||!confirm(L(["سيُعاد تحميل التطبيق وقد تفقد البيانات غير المحفوظة. هل تريد التحديث الآن؟","L’application va être rechargée. Les données non enregistrées peuvent être perdues. Mettre à jour maintenant ?"])))return;
+ }
+ _refreshing=true;
+ ls.set("csm-updtried",v);ls.set("csm-justupd",v);
+ try{if(_swReg){await Promise.race([_swReg.update().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
+ // The network-first worker and cache-busted navigation fetch current assets.
+ // Do not remove offline caches or touch account data.
+ location.replace(location.pathname+"?u="+Date.now()+location.hash);
 }
-APP.update=()=>hardRefresh();
+async function checkUpdate(manual=false){
+ if(!navigator.onLine){if(manual)toast(t("updOff"));return}
+ if(!manual&&Date.now()-_lastCheck<10000)return;
+ if(!_checkPromise){_lastCheck=Date.now();_checkPromise=remoteVersion().finally(()=>{_checkPromise=null})}
+ const v=await _checkPromise;
+ const decision=updateDecision(v,APP_VERSION);
+ if(decision==="new"){
+  _targetVersion=v;
+  if(busy()||ls.get("csm-updtried","")===v){updBanner(v);return}
+  await hardRefresh(v,manual);return
+ }
+ if(manual)toast(decision==="current"?t("updLatest",{v:APP_VERSION}):L(["تعذر التحقق من الإصدار. أعد المحاولة عند توفر اتصال جيد.","Impossible de vérifier la version. Réessayez avec une bonne connexion."]));
+}
+APP.update=()=>hardRefresh(_targetVersion,true);
 APP.checkUpdate=()=>checkUpdate(true);
-if("serviceWorker" in navigator&&location.protocol!=="file:"){
-  navigator.serviceWorker.register("sw.js").then(r=>{_swReg=r;r.update().catch(()=>{})}).catch(()=>{});
-  // حين يتولى عاملُ خدمة جديد الصفحة: إعادة تحميل واحدة لتظهر النسخة الجديدة
-  let _reloaded=false;const _hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_hadCtrl||_reloaded||busy())return;_reloaded=true;location.reload()});
+syncUpdateUI();
+function repairOfflineShell(){
+ try{const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage("ensure-shell")}catch(e){}
 }
-setTimeout(()=>checkUpdate(false),4000);
-setInterval(()=>checkUpdate(false),20*60*1000);
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{_swReg=r;repairOfflineShell();r.update().catch(()=>{})}).catch(()=>{});
+ // Version verification, not authentication or controller ownership, authorizes reload.
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{repairOfflineShell();if(!_refreshing){_lastCheck=0;checkUpdate(false)}});
+}
+setTimeout(()=>checkUpdate(false),1500);
+setInterval(()=>checkUpdate(false),5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true);checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
-addEventListener("online",()=>{checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
-if(ls.get("csm-justupd",0)){ls.set("csm-justupd",0);setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
-  if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash)}
+addEventListener("pageshow",()=>checkUpdate(false));
+addEventListener("focus",()=>checkUpdate(false));
+addEventListener("online",()=>{repairOfflineShell();_lastCheck=0;checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
+const requestedUpdate=ls.get("csm-justupd","");
+if(requestedUpdate){
+ ls.set("csm-justupd","");
+ if(updateDecision(String(requestedUpdate),APP_VERSION)==="current")setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
+ if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash);
+}
 /* ================= التشغيل ================= */
 addEventListener("hashchange",()=>{resetPublicMosque();try{view=decodeURIComponent(location.hash.slice(1))||"home"}catch(e){view="home"};filt.q="";filt.status="";document.body.classList.remove("open");if(dlg.open)dlg.close();render();if(!view.startsWith("i/"))(scrollTo(0,0),document.getElementById("col")&&(document.getElementById("col").scrollTop=0))});
 $("#fab").onclick=()=>CATS[view]&&APP.form(view);

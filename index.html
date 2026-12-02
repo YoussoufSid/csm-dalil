@@ -679,6 +679,14 @@ html.dark .ab.bot,html.dark .prv,html.dark .rpc{background:#17211c;border-color:
 html.dark .mosque-identity,html.dark .mosque-identity .det{color:#18352a;background:#fff}html.dark .mosque-identity .hint{color:#52695a}
 @media print{.mosque-identity{border:1px solid #d9e5dc!important;padding:12mm!important;max-width:180mm;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.mi-code,.mi-head{print-color-adjust:exact;-webkit-print-color-adjust:exact}.mi-photo img{max-height:120px}}
 
+
+/* V90 national map */
+.nm-head{margin-bottom:12px}.nm-filters label{display:flex;flex-direction:column;gap:5px;min-width:0}.nm-count{font-weight:700;line-height:1.8;color:var(--g);padding:8px 0}.nm-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.nm-result small{display:block;color:var(--mut);margin-top:4px}.nm-result>div:first-child{min-width:0;flex:1}.nm-result>div:last-child{display:flex;flex-wrap:wrap;gap:6px}.nm-result button,.nm-result .btnl{font-size:12px}@media(max-width:600px){.nm-result{align-items:flex-start;flex-direction:column}.nm-filters{grid-template-columns:1fr 1fr}.nm-filters .full{grid-column:1/-1}#map{height:48vh;min-height:300px}}
+
+/* V91 administrative dashboard */
+.d91 .numg{margin:12px 0}.d91 .numc small{line-height:1.5}.d91-rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}.d91-rates>div{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--ink)}.d91-rates b{display:block;font-size:24px;color:var(--g)}.d91 h3{margin-top:20px}.d91-table{min-width:760px}.d91-table th{font-size:12px;white-space:normal}.d91-table td{white-space:normal}.d91 .fg label{display:flex;flex-direction:column;gap:4px}@media print{.d91-table{min-width:0;font-size:9px}.d91 .tw{overflow:visible}.d91 .numc{break-inside:avoid}.d91-table th{font-size:9px}.d91-table td,.d91-table th{padding:4px}.d91 .numg{grid-template-columns:repeat(4,1fr)}}
+
+#publicUpdate{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 8px 18px;color:var(--mut);font-size:12px}#publicUpdate .bs{font-size:13px}body:not(.noside) #publicUpdate{padding-bottom:80px}@media(min-width:901px){body:not(.noside) #publicUpdate{padding-bottom:18px}}@media print{#publicUpdate{display:none!important}}
 </style>
 </head>
 <body>
@@ -697,6 +705,7 @@ html.dark .mosque-identity,html.dark .mosque-identity .det{color:#18352a;backgro
  <div id="col">
   <div id="topbar"><button id="menu" aria-label="القائمة">☰</button><img class="tlogo" src="logo.png" alt=""><h2 id="ptitle">دليل المؤسسات السنية في مالي</h2><span id="sync" hidden></span><button class="langb" id="darkb" onclick="APP.dark()" title="الوضع الليلي">🌙</button><button class="langb" id="langbtn2" onclick="APP.lang()">🌐</button><span class="role" id="role"></span></div>
   <main id="main"></main>
+  <footer id="publicUpdate" class="noprint"><span id="publicUpdateVersion"></span><button class="bs" id="publicUpdateBtn" onclick="APP.checkUpdate()">🔄 تحديث التطبيق</button></footer>
  </div>
  <div id="bnav" role="navigation"></div>
 </div>

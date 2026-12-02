@@ -54,8 +54,8 @@ async function regression(app,sw,version,rules){
   mockAuth.currentUser=null;await authCallback(null);assert(!watcher.active&&me===null,"logout stops watcher");
   st.guest();assert(me.role==="guest"&&Object.keys(phones).length===0,"guest starts clean");
   })();`)(assert);
-  assert(JSON.parse(version).v==="89"&&app.includes('APP_VERSION="89"')&&sw.includes('VERSION = "csm-v89"'),"version parity");
-  assert(sw.includes('^csm-v[0-9]+$')&&app.includes('^csm-v[0-9]+$'),"cache scope");
+  assert(JSON.parse(version).v==="91"&&app.includes('APP_VERSION="91"')&&sw.includes('VERSION = "csm-v91"'),"version parity");
+  assert(sw.includes('^csm-v[0-9]+$')&&!app.slice(app.indexOf('async function hardRefresh('),app.indexOf('async function checkUpdate(')).includes('caches.delete'),"cache scope and preserved offline cache");
   assert(rules.includes("|| (ok() && me().role in ['viewer','contributor','regadmin']"),"active committee rule");
   assert(rules.includes("allow update: if isAdmin() || (regZone(resource.data) && regZone(request.resource.data));"),"report scope rule");
   return n;
