@@ -40,8 +40,13 @@ try{
   check('public QR hash retained',page.url().endsWith('#i/mosques/synthetic-1'));
   check('local data retained',await page.evaluate(()=>localStorage.getItem('synthetic-user-data'))==='preserved');
   check('public version visible',(await page.locator('#publicUpdateVersion').innerText()).includes('91'));
-  await page.waitForFunction(async()=>{const keys=await caches.keys();return keys.includes('csm-v91')},{},{timeout:20000});
-  check('new service worker cache exists',await page.evaluate(async()=> (await caches.keys()).includes('csm-v91')));
+  const offlineReady=()=>page.evaluate(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-v91'}),h=await caches.match('/index.html',{cacheName:'csm-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')});
+  await page.waitForFunction(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-v91'}),h=await caches.match('/index.html',{cacheName:'csm-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')},{},{timeout:20000});
+  await page.waitForTimeout(500);
+  check('new offline shell repaired automatically',await offlineReady());
+  await ctx.setOffline(true);await page.reload();await page.waitForFunction(()=>window.runningVersion==='91',{},{timeout:20000});
+  check('new version opens offline without account',await page.evaluate(()=>window.runningVersion==='91'&&me===null));
+  await ctx.setOffline(false);
   badVersion=true;await page.locator('#publicUpdateBtn').click();await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('تعذر'));
   check('failed check not falsely current',(await page.locator('#toast').innerText()).includes('تعذر'));badVersion=false;
   await page.evaluate(()=>document.querySelector('#dlg').showModal());version='92';
