@@ -292,7 +292,7 @@ function allRows(){return ORDER.flatMap(c=>data[c].map(x=>({c,x})))}
 window.APP={};APP.autoBk=v=>autoBkSet(v);
 let favs=new Set(ls.get("csm-favs",[]));
 const isFav=(c,id)=>favs.has(pkey(c,id));
-function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName")}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName");if(typeof syncUpdateUI==="function"&&typeof APP.checkUpdate==="function")syncUpdateUI()}
 applyLang();
 APP.lang=()=>{LANG=LANG==="ar"?"fr":"ar";ls.set("csm-lang",LANG);try{localStorage.setItem("csm-lang",LANG)}catch(e){}applyLang();if(me)render();else renderAuth();};
 // الدوائر الرسمية لكل إقليم — القانون 2023-006 (13 مارس 2023): 19 إقليما، 159 دائرة
@@ -3119,44 +3119,81 @@ Object.assign(S,{
  verL:["الإصدار","Version"]
 });
 let _swReg=null,_updShown=false;
-async function hardRefresh(){
-  try{if(_swReg){await _swReg.update().catch(()=>{});if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
-  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>/^csm-v[0-9]+$/.test(k)).map(k=>caches.delete(k)))}catch(e){}
-  ls.set("csm-justupd",1);
-  location.replace(location.pathname+"?u="+Date.now()+location.hash);
+let _refreshing=false,_checkPromise=null,_targetVersion="",_lastCheck=0;
+function updateVersion(v){return typeof v==="string"&&/^[1-9]\d{0,8}$/.test(v)?Number(v):null}
+function updateDecision(remote,local){const r=updateVersion(remote),l=updateVersion(local);return r===null||l===null||r<l?"unknown":r===l?"current":"new"}
+function updateBusy(){
+ if(document.getElementById("dlg")?.open)return true;
+ if(["quick","settings","import","unify"].includes(view))return true;
+ if(document.querySelector('#af input:focus, textarea:focus, input:focus, select:focus'))return true;
+ return [...document.querySelectorAll("#af input")].some(e=>!!e.value);
+}
+const busy=()=>updateBusy();
+function syncUpdateUI(){
+ const btn=$("#publicUpdateBtn"),ver=$("#publicUpdateVersion");
+ if(btn)btn.textContent=t("updBtn");
+ if(ver)ver.textContent=t("verL")+" "+APP_VERSION;
+ if($("#updbar"))updBanner(_targetVersion,true);
 }
 async function remoteVersion(){
-  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return null;const j=await r.json();return String(j.v||"")}catch(e){return null}
+ try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store",credentials:"same-origin",signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined});
+ if(!r.ok)return null;const j=await r.json();return updateVersion(j.v)!==null?j.v:null}catch(e){return null}
 }
-const busy=()=>dlg&&dlg.open&&!!document.getElementById("frm");
-function updBanner(){
-  if(_updShown)return;_updShown=true;
-  const b=document.createElement("div");b.id="updbar";
-  b.innerHTML=`<span>${t("updAvail")}</span><button class="bp" onclick="APP.update()">${t("updNow")}</button><button class="x" onclick="this.parentNode.remove()">✕</button>`;
-  document.body.appendChild(b);
+function updBanner(v=_targetVersion,force=false){
+ if(updateDecision(v,APP_VERSION)!=="new")return;
+ _targetVersion=v;
+ let b=$("#updbar");
+ if(b&&!force)return;
+ if(!b){b=document.createElement("div");b.id="updbar";document.body.appendChild(b)}
+ _updShown=true;
+ b.innerHTML='<span>'+esc(t("updAvail"))+' · V'+esc(v)+'</span><button class="bp" onclick="APP.update()">'+esc(t("updNow"))+'</button><button class="x" aria-label="'+esc(L(["إغلاق","Fermer"]))+'" onclick="this.parentNode.remove()">✕</button>';
 }
-async function checkUpdate(manual){
-  if(!navigator.onLine){if(manual)toast(t("updOff"));return}
-  const v=await remoteVersion();
-  if(v&&v!==APP_VERSION){
-    // منع التكرار: محاولة تلقائية واحدة لكل إصدار، وبعدها شريط «تحديث الآن»
-    if(busy()||ls.get("csm-updtried","")===v)updBanner();else{ls.set("csm-updtried",v);hardRefresh()}return}
-  if(manual)toast(t("updLatest",{v:APP_VERSION}));
+async function hardRefresh(v=_targetVersion,manual=false){
+ if(_refreshing||updateDecision(v,APP_VERSION)!=="new")return;
+ if(busy()){
+  updBanner(v);
+  if(!manual||!confirm(L(["سيُعاد تحميل التطبيق وقد تفقد البيانات غير المحفوظة. هل تريد التحديث الآن؟","L’application va être rechargée. Les données non enregistrées peuvent être perdues. Mettre à jour maintenant ?"])))return;
+ }
+ _refreshing=true;
+ ls.set("csm-updtried",v);ls.set("csm-justupd",v);
+ try{if(_swReg){await Promise.race([_swReg.update().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
+ // The network-first worker and cache-busted navigation fetch current assets.
+ // Do not remove offline caches or touch account data.
+ location.replace(location.pathname+"?u="+Date.now()+location.hash);
 }
-APP.update=()=>hardRefresh();
+async function checkUpdate(manual=false){
+ if(!navigator.onLine){if(manual)toast(t("updOff"));return}
+ if(!manual&&Date.now()-_lastCheck<10000)return;
+ if(!_checkPromise){_lastCheck=Date.now();_checkPromise=remoteVersion().finally(()=>{_checkPromise=null})}
+ const v=await _checkPromise;
+ const decision=updateDecision(v,APP_VERSION);
+ if(decision==="new"){
+  _targetVersion=v;
+  if(busy()||ls.get("csm-updtried","")===v){updBanner(v);return}
+  await hardRefresh(v,manual);return
+ }
+ if(manual)toast(decision==="current"?t("updLatest",{v:APP_VERSION}):L(["تعذر التحقق من الإصدار. أعد المحاولة عند توفر اتصال جيد.","Impossible de vérifier la version. Réessayez avec une bonne connexion."]));
+}
+APP.update=()=>hardRefresh(_targetVersion,true);
 APP.checkUpdate=()=>checkUpdate(true);
+syncUpdateUI();
 if("serviceWorker" in navigator&&location.protocol!=="file:"){
-  navigator.serviceWorker.register("sw.js").then(r=>{_swReg=r;r.update().catch(()=>{})}).catch(()=>{});
-  // حين يتولى عاملُ خدمة جديد الصفحة: إعادة تحميل واحدة لتظهر النسخة الجديدة
-  let _reloaded=false;const _hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_hadCtrl||_reloaded||busy())return;_reloaded=true;location.reload()});
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{_swReg=r;r.update().catch(()=>{})}).catch(()=>{});
+ // Version verification, not authentication or controller ownership, authorizes reload.
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_refreshing){_lastCheck=0;checkUpdate(false)}});
 }
-setTimeout(()=>checkUpdate(false),4000);
-setInterval(()=>checkUpdate(false),20*60*1000);
+setTimeout(()=>checkUpdate(false),1500);
+setInterval(()=>checkUpdate(false),5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true);checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
-addEventListener("online",()=>{checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
-if(ls.get("csm-justupd",0)){ls.set("csm-justupd",0);setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
-  if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash)}
+addEventListener("pageshow",()=>checkUpdate(false));
+addEventListener("focus",()=>checkUpdate(false));
+addEventListener("online",()=>{_lastCheck=0;checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
+const requestedUpdate=ls.get("csm-justupd","");
+if(requestedUpdate){
+ ls.set("csm-justupd","");
+ if(updateDecision(String(requestedUpdate),APP_VERSION)==="current")setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
+ if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash);
+}
 /* ================= التشغيل ================= */
 addEventListener("hashchange",()=>{resetPublicMosque();try{view=decodeURIComponent(location.hash.slice(1))||"home"}catch(e){view="home"};filt.q="";filt.status="";document.body.classList.remove("open");if(dlg.open)dlg.close();render();if(!view.startsWith("i/"))(scrollTo(0,0),document.getElementById("col")&&(document.getElementById("col").scrollTop=0))});
 $("#fab").onclick=()=>CATS[view]&&APP.form(view);
