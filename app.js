@@ -1548,6 +1548,7 @@ const mapSource=()=>canRead()?allRows().filter(({c})=>c!=="duat"):[];
 const mapRows=()=>mapFilterRows(mapSource(),mapFilters,mapAllowPending(),tv);
 const mapHash=(c,id)=>"#i/"+c+"/"+encodeURIComponent(id);
 function mapCleanup(){mapEpoch++;mapNearEpoch++;if(mapObj){try{mapObj.remove()}catch(e){}mapObj=null;mapLayer=null}}
+function mapCommuneChoices(region,stored,official){return [...new Set([...(region?official:[]),...stored].filter(v=>typeof v==="string"&&v.trim()))]}
 function mapOptions(id,label,options,value,display=v=>v){
  return '<label for="'+id+'">'+esc(label)+'<select id="'+id+'"><option value="">'+esc(L(["الكل","Tous"]))+'</option>'+options.map(v=>'<option value="'+esc(v)+'" '+(v===value?"selected":"")+'>'+esc(display(v))+'</option>').join("")+'</select></label>';
 }
@@ -1562,7 +1563,7 @@ function renderMap(){
  '<label class="full" for="nm-query">'+esc(L(["الاسم أو الرقم أو الحي","Nom, numéro ou quartier"]))+'<input id="nm-query" value="'+esc(mapFilters.query)+'" autocomplete="off" placeholder="'+esc(L(["بحث في المؤسسات","Rechercher une institution"]))+'"></label>'+
  mapOptions("nm-category",L(["نوع المؤسسة","Type d’institution"]),ORDER.filter(c=>c!=="duat"),mapFilters.category,co)+
  mapOptions("nm-region",L(["الإقليم / المقاطعة","Région / district"]),uniq([...REGIONS,...rows.map(({x})=>x.region)]),mapFilters.region,tv)+
- mapOptions("nm-commune",L(["المديرية / الدائرة","Commune / cercle"]),uniq(inRegion.map(({x})=>x.commune)),mapFilters.commune,tv)+
+ mapOptions("nm-commune",L(["المديرية / الدائرة","Commune / cercle"]),mapCommuneChoices(mapFilters.region,uniq(inRegion.map(({x})=>x.commune)),mapFilters.region?officialCommunes(mapFilters.region):[]),mapFilters.commune,tv)+
  mapOptions("nm-quarter",L(["الحي","Quartier"]),uniq(inCommune.map(({x})=>x.quarter)),mapFilters.quarter)+
  (mapAllowPending()?'<label for="nm-status">'+esc(L(["حالة الاعتماد","Validation"]))+'<select id="nm-status"><option value="verified" '+(mapFilters.status==="verified"?"selected":"")+'>'+esc(t("verified"))+'</option><option value="all" '+(mapFilters.status==="all"?"selected":"")+'>'+esc(L(["كل السجلات المسموح بها","Toutes les fiches autorisées"]))+'</option></select></label>':'')+
  '</div><div class="tools"><button class="bs" id="nm-reset">'+esc(L(["إعادة ضبط البحث","Réinitialiser"]))+'</button><button class="bp" id="nm-near">'+esc(t("nearMe"))+'</button></div><div id="nm-count" class="nm-count" role="status"></div></div><div id="nearList"></div><div id="map" aria-label="'+esc(L(["خريطة المؤسسات","Carte des institutions"]))+'"></div><div id="nm-map-message" class="hint" role="status"></div><div id="nm-results"></div>';
