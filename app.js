@@ -292,7 +292,7 @@ function allRows(){return ORDER.flatMap(c=>data[c].map(x=>({c,x})))}
 window.APP={};APP.autoBk=v=>autoBkSet(v);
 let favs=new Set(ls.get("csm-favs",[]));
 const isFav=(c,id)=>favs.has(pkey(c,id));
-function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName")}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="fr"?"ltr":"rtl";document.title=t("appName");if(typeof syncUpdateUI==="function"&&typeof APP.checkUpdate==="function")syncUpdateUI()}
 applyLang();
 APP.lang=()=>{LANG=LANG==="ar"?"fr":"ar";ls.set("csm-lang",LANG);try{localStorage.setItem("csm-lang",LANG)}catch(e){}applyLang();if(me)render();else renderAuth();};
 // الدوائر الرسمية لكل إقليم — القانون 2023-006 (13 مارس 2023): 19 إقليما، 159 دائرة
@@ -975,7 +975,7 @@ APP.bulkVerify=async c=>{const ids=(window._lastRows||[]).filter(x=>x.status!=="
 APP.goPending=c=>{const go=()=>{filt.status="pending";filt.region="";filt.commune="";filt.city="";render()};if(view===c)go();else{location.hash=c;setTimeout(go,80)}};
 function render(){
   if(mapObj)mapCleanup();
-  syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="numbers"||view.startsWith("qrs/"));
+  syncBadge();document.body.classList.toggle("pc",view.startsWith("cardv/")||view.startsWith("cardsp/"));document.body.classList.toggle("pl",view.startsWith("print/")||view==="gaps"||view==="mrep"||view==="dash"||view==="numbers"||view.startsWith("qrs/"));
   if(view.startsWith("i/mosques/")&&store){renderPublicMosque(view.slice(10));return}
   if(view.startsWith("verify/")&&store){renderVerify(view.slice(7));return}
   if(!me){renderAuth();return}
@@ -997,6 +997,7 @@ function render(){
   const R={unify:()=>(isAdmin()||isRegAdmin())?unifyBox():`<div class="empty">${t("adminOnly")}</div>`,howto:renderHowto,quick:renderQuick,numbers:renderNumbers,mrep:renderMonthRep,gaps:renderGaps,reports:renderReports,ask:renderAsk,privacy:renderPrivacy,monthly:renderMonthly,cards:renderCards,news:()=>renderNews(),home:renderHome,stats:renderStats,regions:renderRegions,favs:renderFavs,report:renderReport,users:renderUsers,map:renderMap,about:renderAbout,dash:renderDash,logs:renderLogs,import:renderImport,settings:renderSettings};
   const body=view.startsWith("news/")?renderNews(view.slice(5)):view.startsWith("region/")?renderRegion(+view.split("/")[1],view.split("/").slice(2).join("/")||undefined):R[view]?R[view]():CATS[view]?renderList(view):renderHome();
   main.innerHTML=banner()+body;
+  if(view==="dash")bindDash();
   if(view==="map")afterMap();
   if(view==="stats")afterStats();
   if(view.startsWith("i/")&&!dlg.open){const[,c,id]=view.split("/");if(data[c]&&data[c].find(r=>r.id===id))APP.detail(c,id)}
@@ -1422,7 +1423,7 @@ Object.assign(S,{
  directorates:["المديريات","Communes"],cercles:["الدوائر","Cercles"],unspecified:["غير محدد","Non précisé"],
  noCercles:["لم تُضف قائمة الدوائر لهذا الإقليم بعد.","La liste des cercles de cette région n'a pas encore été ajoutée."],
  pickRegionFirst:["اختر الإقليم أولاً","Choisissez d'abord la région"],
- map:["الخريطة","Carte"],about:["عن التجمع","À propos"],dash:["متابعة المندوبين","Suivi des délégués"],logs:["سجل التعديلات","Historique"],
+ map:["الخريطة","Carte"],about:["عن التجمع","À propos"],dash:["لوحة القيادة الإدارية","Tableau de bord administratif"],logs:["سجل التعديلات","Historique"],
  import:["استيراد من Excel","Import Excel"],settings:["الإعدادات","Paramètres"],
  photo:["صورة المؤسسة","Photo de l'institution"],photoHint:["اختياري. اختر ملفاً من الجهاز أو التقط صورة، وتُصغَّر تلقائياً.","Facultatif. Choisissez un fichier ou prenez une photo ; elle est réduite automatiquement."],photoErr:["تعذّر قراءة الصورة","Lecture de la photo impossible"],
  voice:["إملاء صوتي","Dictée vocale"],voiceListen:["🎙️ تكلّم الآن…","🎙️ Parlez…"],voiceErr:["تعذّر التعرّف على الصوت","Reconnaissance vocale impossible"],
@@ -1641,15 +1642,128 @@ function renderAbout(){
 }
 
 /* ---------- لوحة المندوبين ---------- */
-function renderDash(){
-  const scope=isRegAdmin()?allRows().filter(({x})=>x.region===me.region):allRows();
-  const by={};scope.forEach(({x})=>{const k=x.createdBy||"?";by[k]=by[k]||{name:x.createdByName||"?",n:0,v:0,last:""};by[k].n++;if(x.status==="verified")by[k].v++;if((x.updatedAt||"")>by[k].last)by[k].last=x.updatedAt||""});
-  const rows=Object.values(by).sort((a,b)=>b.n-a.n);
-  const empty=REGIONS.filter(r=>!allRows().some(({x})=>x.region===r));
-  return `<div class="banner">${t("dashIntro")}</div>
-  <div class="sec"><h2>👤 ${t("delegate")}</h2>${rows.length?`<div class="tw"><table><tr><th>${t("delegate")}</th><th class="num">${t("entries")}</th><th class="num">${t("verifiedN")}</th><th>${t("lastAct")}</th></tr>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num"><b>${fmt(r.n)}</b></td><td class="num">${fmt(r.v)}</td><td>${dfmt(r.last)}</td></tr>`).join("")}</table></div>`:`<div class="empty">—</div>`}</div>
-  ${isAdmin()?`<div class="sec"><h2>⚠️ ${t("weakRegions")}</h2>${empty.length?`<div class="chips">${empty.map(r=>`<span class="chip">${esc(tv(r))}</span>`).join("")}</div>`:t("allCovered")}</div>`:""}`;
+// V91: dashboard uses only the currently visible records, never raw/hidden records.
+const dashFilter={region:"",commune:"",quarter:"",category:"",period:"all",month:"",year:""};
+function dashScope(rows,profile,bamako){
+ if(!profile||profile.suspended&&!profile.owner)return [];
+ if(profile.role==="admin")return rows;
+ if(profile.role!=="regadmin"||!profile.region||(profile.region===bamako&&!profile.commune))return [];
+ return rows.filter(({x})=>x.region===profile.region&&(!profile.commune||x.commune===profile.commune));
 }
+function dashSelect(rows,f){
+ return rows.filter(({c,x})=>(!f.category||f.category===c)&&(!f.region||f.region===x.region)&&(!f.commune||f.commune===x.commune)&&(!f.quarter||f.quarter===x.quarter));
+}
+function dashPeriod(f){
+ if(f.period==="month"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(f.month))return f.month;
+ if(f.period==="year"&&/^\d{4}$/.test(f.year))return f.year;
+ return "";
+}
+function dashMetrics(rows,period,bamako,gps){
+ const m={total:0,verified:0,pending:0,located:0,locatable:0,missing:0,created:0,verifiedPeriod:0,updated:0};
+ const match=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v))&&(!period||v.startsWith(period));
+ for(const {c,x} of rows){
+  m.total++;if(x.status==="verified")m.verified++;else m.pending++;
+  const eligible=c!=="duat";
+  const hasGps=eligible&&!!gps(x.gps);
+  if(eligible){m.locatable++;if(hasGps)m.located++}
+  if(!x.name||!x.region||!x.commune||!(x.region===bamako?x.quarter:x.city||x.quarter)||(eligible&&!hasGps))m.missing++;
+  if(match(x.createdAt))m.created++;
+  if(x.status==="verified"&&match(x.verifiedAt))m.verifiedPeriod++;
+  if(match(x.updatedAt))m.updated++;
+ }
+ return m;
+}
+function dashGroups(rows,key,expected=[]){
+ const groups=new Map(expected.map(k=>[k,[]]));
+ for(const r of rows){const k=key(r)||"";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+ return [...groups];
+}
+function dashActivity(rows,period){
+ const by=new Map();
+ const match=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)&&Number.isFinite(Date.parse(v))&&(!period||v.startsWith(period));
+ for(const {x} of rows){
+  if(match(x.createdAt)){const k=x.createdBy||"";if(!by.has(k))by.set(k,{name:x.createdByName||"",created:0,updated:0});by.get(k).created++}
+  if(match(x.updatedAt)){const k=x.updatedBy||"";if(!by.has(k))by.set(k,{name:x.updatedByName||"",created:0,updated:0});by.get(k).updated++}
+ }
+ return [...by.values()].sort((a,b)=>b.created-a.created||b.updated-a.updated);
+}
+const dashAllowed=()=>isAdmin()||isRegAdmin()&&!!me.region&&(me.region!==BAMAKO||!!me.commune);
+const dashRows=()=>dashAllowed()?dashScope(allRows(),me,BAMAKO):[];
+const dashStats=(rows,p)=>dashMetrics(rows,p,BAMAKO,mapGps);
+function dashOptions(){
+ const source=dashRows(),f={...dashFilter};
+ if(!isAdmin()){f.region=me.region;f.commune=me.commune||f.commune}
+ const uniq=xs=>[...new Set(xs.filter(v=>typeof v==="string"&&v.trim()))];
+ const cats=ORDER.slice();
+ if(!cats.includes(f.category))f.category="";
+ const byCat=source.filter(({c})=>!f.category||c===f.category);
+ const regions=isAdmin()?uniq([...REGIONS,...byCat.map(({x})=>x.region)]):[me.region];
+ if(f.region&&!regions.includes(f.region))f.region="";
+ const local=byCat.filter(({x})=>!f.region||x.region===f.region);
+ const communes=!isAdmin()&&me.commune?[me.commune]:uniq([...(f.region?officialCommunes(f.region):[]),...local.map(({x})=>x.commune)]);
+ if(f.commune&&!communes.includes(f.commune))f.commune="";
+ const quarters=uniq(local.filter(({x})=>!f.commune||x.commune===f.commune).map(({x})=>x.quarter));
+ if(f.quarter&&!quarters.includes(f.quarter))f.quarter="";
+ return {source,f,cats,regions,communes,quarters};
+}
+function dashModel(){
+ const {source,f,cats,regions,communes,quarters}=dashOptions(),rows=dashSelect(source,f),period=dashPeriod(f);
+ const key=f.quarter?"quarter":f.commune?"quarter":f.region?"commune":"region";
+ const expected=f.quarter?[f.quarter]:f.commune?quarters:f.region?communes:regions;
+ const geo=dashGroups(rows,r=>r.x[key],expected).map(([name,rs])=>({name,...dashStats(rs,period)}));
+ const categories=dashGroups(rows,r=>r.c,f.category?[f.category]:cats).map(([name,rs])=>({name,...dashStats(rs,period)}));
+ return {f,period,rows,geo,categories,tot:dashStats(rows,period),activity:dashActivity(rows,period),key,regions,communes,quarters,cats};
+}
+const dashLabel=k=>L(({total:["السجلات الحالية","Fiches actuelles"],verified:["موثّقة حاليًا","Vérifiées actuellement"],pending:["غير موثّقة","Non vérifiées"],located:["مواقع صالحة","Coordonnées valides"],missing:["بيانات أساسية ناقصة","Données essentielles incomplètes"],created:["أُنشئت خلال الفترة","Créées durant la période"],verifiedPeriod:["موثّقة الآن وآخر توثيق خلال الفترة","Vérifiées, dernière validation durant la période"],updated:["آخر تعديل خلال الفترة","Dernière modification durant la période"]})[k]);
+const dashKeys=["total","verified","pending","located","missing","created","verifiedPeriod","updated"];
+function dashTable(rows,translate){
+ return '<div class="tw"><table class="d91-table"><thead><tr><th>'+esc(L(["الوحدة","Unité"]))+'</th>'+dashKeys.map(k=>'<th>'+esc(dashLabel(k))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(translate(r.name)||L(["غير محدد","Non précisé"]))+'</td>'+dashKeys.map(k=>'<td class="num">'+fmt(r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function renderDash(){
+ if(!dashAllowed())return '<div class="empty">'+esc(t("adminOnly"))+'</div>';
+ const d=dashModel(),f=d.f,m=d.tot,scope=isAdmin()?L(["النطاق الوطني (السجلات الظاهرة)","Périmètre national (fiches visibles)"]):[tv(me.region),me.commune?tv(me.commune):""].filter(Boolean).join(" · ");
+ const selected=(v,k)=>v===k?" selected":"";
+ const percent=(n,t)=>t?fmt(Math.round(n/t*100))+"%":"—";
+ const kp=k=>'<div class="numc"><b>'+fmt(m[k])+'</b><small>'+esc(dashLabel(k))+'</small></div>';
+ return '<section class="sec d91"><div class="prhd"><img src="logo.png" alt=""><div><b>'+esc(t("org"))+'</b><h2>'+esc(L(["لوحة القيادة الإدارية","Tableau de bord administratif"]))+'</h2><div class="hint">'+esc(scope)+'</div></div></div>'+
+ '<p class="hint">'+esc(L(["إحصاءات السجلات الظاهرة حاليًا، وليست تعدادًا لجميع مؤسسات مالي. الفترة تخص تواريخ الإنشاء وآخر تعديل وآخر اعتماد فقط؛ ليست سجلًا تاريخيًا للعمليات.","Statistiques des fiches actuellement visibles, non un recensement exhaustif du Mali. La période concerne les dates de création, dernière modification et dernière validation, non un historique des opérations."]))+'</p>'+
+ '<div class="fg noprint">'+
+ (isAdmin()?mapOptions("d91-region",t("region"),d.regions,f.region,tv):"")+
+ (isAdmin()||!me.commune?mapOptions("d91-commune",L(["المديرية / الدائرة","Commune / Cercle"]),d.communes,f.commune,tv):"")+
+ mapOptions("d91-quarter",L(["الحي","Quartier"]),d.quarters,f.quarter)+mapOptions("d91-category",L(["نوع المؤسسة","Type d’institution"]),d.cats,f.category,cl)+
+ '<label>'+esc(L(["الفترة","Période"]))+'<select onchange="APP.dashSet(\'period\',this.value)"><option value="all"'+selected(f.period,"all")+'>'+esc(L(["كل التواريخ","Toutes dates"]))+'</option><option value="month"'+selected(f.period,"month")+'>'+esc(L(["شهري","Mensuel"]))+'</option><option value="year"'+selected(f.period,"year")+'>'+esc(L(["سنوي","Annuel"]))+'</option></select></label>'+
+ (f.period==="month"?'<label>'+esc(L(["الشهر","Mois"]))+'<input type="month" value="'+esc(f.month)+'" onchange="APP.dashSet(\'month\',this.value)"></label>':f.period==="year"?'<label>'+esc(L(["السنة","Année"]))+'<input type="number" min="1900" max="2100" value="'+esc(f.year)+'" onchange="APP.dashSet(\'year\',this.value)"></label>':"")+'</div>'+
+ '<div class="tools noprint"><button class="bs" onclick="APP.dashReset()">'+esc(L(["إعادة ضبط","Réinitialiser"]))+'</button><button class="bs" onclick="APP.dashExport()">'+esc(L(["تصدير CSV","Exporter CSV"]))+'</button><button class="bp" onclick="print()">'+esc(t("prGo"))+'</button></div>'+
+ '<p class="hint">'+esc(L(["الفترة: ","Période : "])+(d.period||L(["كل التواريخ","Toutes dates"])))+'</p><div class="numg">'+dashKeys.map(kp).join("")+'</div>'+
+ '<div class="d91-rates"><div><b>'+percent(m.verified,m.total)+'</b>'+esc(L(["نسبة التوثيق","Taux de validation"]))+'</div><div><b>'+percent(m.located,m.locatable)+'</b>'+esc(L(["اكتمال المواقع (المؤسسات فقط)","Géolocalisation (institutions uniquement)"]))+'</div><div><b>'+percent(d.geo.filter(r=>r.total>0).length,d.geo.length)+'</b>'+esc(L(["الوحدات المعروضة ذات سجلات","Unités affichées avec fiches"]))+'</div></div>'+
+ '<h3>'+esc(L(["التوزيع الجغرافي","Répartition géographique"]))+'</h3>'+dashTable(d.geo,tv)+
+ '<h3>'+esc(L(["حسب نوع المؤسسة","Par type d’institution"]))+'</h3>'+dashTable(d.categories,k=>CATS[k]?cl(k):k)+
+ '<h3>'+esc(L(["المساهمون: الإنشاء وآخر تعديل","Contributeurs : création et dernière modification"]))+'</h3><p class="hint">'+esc(L(["تُحسب السجلات الحالية المنسوبة إلى كل مساهم، وليس عدد جميع عمليات التعديل.","Comptage des fiches actuelles attribuées à chaque contributeur, non de toutes les modifications."]))+'</p>'+
+ '<div class="tw"><table><thead><tr><th>'+esc(t("delegate"))+'</th><th>'+esc(dashLabel("created"))+'</th><th>'+esc(dashLabel("updated"))+'</th></tr></thead><tbody>'+d.activity.map(r=>'<tr><td>'+esc(r.name||L(["غير محدد","Non précisé"]))+'</td><td>'+fmt(r.created)+'</td><td>'+fmt(r.updated)+'</td></tr>').join("")+'</tbody></table></div>'+
+ '<p class="hint">'+esc(L(["لا تُحتسب مواقع الدعاة الأفراد في مؤشر المواقع. نقص البيانات هنا يعني غياب الاسم أو الإقليم أو المديرية/الدائرة أو الحي/المدينة أو الإحداثيات المطلوبة.","Les positions des personnes sont exclues du taux GPS. Données incomplètes : nom, région, commune/cercle, quartier/ville ou coordonnées requises."]))+'</p></section>';
+}
+APP.dashSet=(k,v)=>{
+ if(!dashAllowed()||!Object.hasOwn(dashFilter,k))return;
+ const d=dashOptions();
+ if(k==="region"&&(!isAdmin()||v&&!d.regions.includes(v)))return;
+ if(k==="commune"&&(!isAdmin()&&me.commune||v&&!d.communes.includes(v)))return;
+ if(k==="quarter"&&v&&!d.quarters.includes(v)||k==="category"&&v&&!d.cats.includes(v))return;
+ if(k==="period"&&!["all","month","year"].includes(v))return;
+ if(k==="month"&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)||k==="year"&&!/^(19\d{2}|20\d{2}|2100)$/.test(v))return;
+ dashFilter[k]=v;
+ if(k==="region"){dashFilter.commune="";dashFilter.quarter=""}if(k==="commune")dashFilter.quarter="";
+ if(k==="period"){const now=new Date().toISOString();if(!dashFilter.month)dashFilter.month=now.slice(0,7);if(!dashFilter.year)dashFilter.year=now.slice(0,4)}
+ render();
+};
+APP.dashReset=()=>{if(!dashAllowed())return;Object.assign(dashFilter,{region:"",commune:"",quarter:"",category:"",period:"all",month:"",year:""});render()};
+function dashCsvCell(v){let s=String(v??"");if(/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+APP.dashExport=()=>{
+ if(!dashAllowed())return;
+ const d=dashModel(),header=[L(["التجميع","Regroupement"]),L(["الوحدة","Unité"]),...dashKeys.map(dashLabel),L(["الفترة","Période"])];
+ const lines=[header,...d.geo.map(r=>[d.key,tv(r.name),...dashKeys.map(k=>r[k]),d.period||"all"]),...d.categories.map(r=>["category",cl(r.name),...dashKeys.map(k=>r[k]),d.period||"all"])];
+ dl("CSM-dashboard-"+new Date().toISOString().slice(0,10)+".csv","\ufeff"+lines.map(r=>r.map(dashCsvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+};
+function bindDash(){for(const k of ["region","commune","quarter","category"]){const el=$("#d91-"+k);if(el)el.onchange=()=>APP.dashSet(k,el.value)}}
 
 /* ---------- سجل التعديلات ---------- */
 function renderLogs(){
@@ -2997,7 +3111,7 @@ APP.newsDel=async id=>{if(await ask(t("newsDelAsk"))){store.delNews(id);toast(t(
    - يتحقق التطبيق من وجود نسخة جديدة عند الفتح، وعند الرجوع إليه، وكل 20 دقيقة.
    - إن وُجدت: يتحدّث تلقائياً إن لم يكن المستخدم يكتب في نموذج، وإلا يظهر شريط «تحديث الآن».
    - زر «🔄 تحديث التطبيق» في القائمة يفرض أحدث نسخة فوراً. */
-const APP_VERSION="90";
+const APP_VERSION="91";
 Object.assign(S,{
  updAvail:["✨ يتوفر تحديث جديد للتطبيق","✨ Une nouvelle version est disponible"],updNow:["تحديث الآن","Mettre à jour"],
  updBtn:["🔄 تحديث التطبيق","🔄 Mettre à jour l'app"],updDone:["✅ تم تحديث التطبيق إلى الإصدار {v}","✅ Application mise à jour (version {v})"],
@@ -3005,44 +3119,84 @@ Object.assign(S,{
  verL:["الإصدار","Version"]
 });
 let _swReg=null,_updShown=false;
-async function hardRefresh(){
-  try{if(_swReg){await _swReg.update().catch(()=>{});if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
-  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>/^csm-v[0-9]+$/.test(k)).map(k=>caches.delete(k)))}catch(e){}
-  ls.set("csm-justupd",1);
-  location.replace(location.pathname+"?u="+Date.now()+location.hash);
+let _refreshing=false,_checkPromise=null,_targetVersion="",_lastCheck=0;
+function updateVersion(v){return typeof v==="string"&&/^[1-9]\d{0,8}$/.test(v)?Number(v):null}
+function updateDecision(remote,local){const r=updateVersion(remote),l=updateVersion(local);return r===null||l===null||r<l?"unknown":r===l?"current":"new"}
+function updateBusy(){
+ if(document.getElementById("dlg")?.open)return true;
+ if(["quick","settings","import","unify"].includes(view))return true;
+ if(document.querySelector('#af input:focus, textarea:focus, input:focus, select:focus'))return true;
+ return [...document.querySelectorAll("#af input")].some(e=>!!e.value);
+}
+const busy=()=>updateBusy();
+function syncUpdateUI(){
+ const btn=$("#publicUpdateBtn"),ver=$("#publicUpdateVersion");
+ if(btn)btn.textContent=t("updBtn");
+ if(ver)ver.textContent=t("verL")+" "+APP_VERSION;
+ if($("#updbar"))updBanner(_targetVersion,true);
 }
 async function remoteVersion(){
-  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return null;const j=await r.json();return String(j.v||"")}catch(e){return null}
+ try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store",credentials:"same-origin",signal:typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(12000):undefined});
+ if(!r.ok)return null;const j=await r.json();return updateVersion(j.v)!==null?j.v:null}catch(e){return null}
 }
-const busy=()=>dlg&&dlg.open&&!!document.getElementById("frm");
-function updBanner(){
-  if(_updShown)return;_updShown=true;
-  const b=document.createElement("div");b.id="updbar";
-  b.innerHTML=`<span>${t("updAvail")}</span><button class="bp" onclick="APP.update()">${t("updNow")}</button><button class="x" onclick="this.parentNode.remove()">✕</button>`;
-  document.body.appendChild(b);
+function updBanner(v=_targetVersion,force=false){
+ if(updateDecision(v,APP_VERSION)!=="new")return;
+ _targetVersion=v;
+ let b=$("#updbar");
+ if(b&&!force)return;
+ if(!b){b=document.createElement("div");b.id="updbar";document.body.appendChild(b)}
+ _updShown=true;
+ b.innerHTML='<span>'+esc(t("updAvail"))+' · V'+esc(v)+'</span><button class="bp" onclick="APP.update()">'+esc(t("updNow"))+'</button><button class="x" aria-label="'+esc(L(["إغلاق","Fermer"]))+'" onclick="this.parentNode.remove()">✕</button>';
 }
-async function checkUpdate(manual){
-  if(!navigator.onLine){if(manual)toast(t("updOff"));return}
-  const v=await remoteVersion();
-  if(v&&v!==APP_VERSION){
-    // منع التكرار: محاولة تلقائية واحدة لكل إصدار، وبعدها شريط «تحديث الآن»
-    if(busy()||ls.get("csm-updtried","")===v)updBanner();else{ls.set("csm-updtried",v);hardRefresh()}return}
-  if(manual)toast(t("updLatest",{v:APP_VERSION}));
+async function hardRefresh(v=_targetVersion,manual=false){
+ if(_refreshing||updateDecision(v,APP_VERSION)!=="new")return;
+ if(busy()){
+  updBanner(v);
+  if(!manual||!confirm(L(["سيُعاد تحميل التطبيق وقد تفقد البيانات غير المحفوظة. هل تريد التحديث الآن؟","L’application va être rechargée. Les données non enregistrées peuvent être perdues. Mettre à jour maintenant ?"])))return;
+ }
+ _refreshing=true;
+ ls.set("csm-updtried",v);ls.set("csm-justupd",v);
+ try{if(_swReg){await Promise.race([_swReg.update().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);if(_swReg.waiting)_swReg.waiting.postMessage("skip")}}catch(e){}
+ // The network-first worker and cache-busted navigation fetch current assets.
+ // Do not remove offline caches or touch account data.
+ location.replace(location.pathname+"?u="+Date.now()+location.hash);
 }
-APP.update=()=>hardRefresh();
+async function checkUpdate(manual=false){
+ if(!navigator.onLine){if(manual)toast(t("updOff"));return}
+ if(!manual&&Date.now()-_lastCheck<10000)return;
+ if(!_checkPromise){_lastCheck=Date.now();_checkPromise=remoteVersion().finally(()=>{_checkPromise=null})}
+ const v=await _checkPromise;
+ const decision=updateDecision(v,APP_VERSION);
+ if(decision==="new"){
+  _targetVersion=v;
+  if(busy()||ls.get("csm-updtried","")===v){updBanner(v);return}
+  await hardRefresh(v,manual);return
+ }
+ if(manual)toast(decision==="current"?t("updLatest",{v:APP_VERSION}):L(["تعذر التحقق من الإصدار. أعد المحاولة عند توفر اتصال جيد.","Impossible de vérifier la version. Réessayez avec une bonne connexion."]));
+}
+APP.update=()=>hardRefresh(_targetVersion,true);
 APP.checkUpdate=()=>checkUpdate(true);
-if("serviceWorker" in navigator&&location.protocol!=="file:"){
-  navigator.serviceWorker.register("sw.js").then(r=>{_swReg=r;r.update().catch(()=>{})}).catch(()=>{});
-  // حين يتولى عاملُ خدمة جديد الصفحة: إعادة تحميل واحدة لتظهر النسخة الجديدة
-  let _reloaded=false;const _hadCtrl=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_hadCtrl||_reloaded||busy())return;_reloaded=true;location.reload()});
+syncUpdateUI();
+function repairOfflineShell(){
+ try{const worker=navigator.serviceWorker?.controller;if(worker)worker.postMessage("ensure-shell")}catch(e){}
 }
-setTimeout(()=>checkUpdate(false),4000);
-setInterval(()=>checkUpdate(false),20*60*1000);
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{_swReg=r;repairOfflineShell();r.update().catch(()=>{})}).catch(()=>{});
+ // Version verification, not authentication or controller ownership, authorizes reload.
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{repairOfflineShell();if(!_refreshing){_lastCheck=0;checkUpdate(false)}});
+}
+setTimeout(()=>checkUpdate(false),1500);
+setInterval(()=>checkUpdate(false),5*60*1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true);checkUpdate(false);if(_swReg)_swReg.update().catch(()=>{})}});
-addEventListener("online",()=>{checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
-if(ls.get("csm-justupd",0)){ls.set("csm-justupd",0);setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
-  if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash)}
+addEventListener("pageshow",()=>checkUpdate(false));
+addEventListener("focus",()=>checkUpdate(false));
+addEventListener("online",()=>{repairOfflineShell();_lastCheck=0;checkUpdate(false);if(view.startsWith("i/mosques/")&&store)renderPublicMosque(view.slice(10),true)});
+const requestedUpdate=ls.get("csm-justupd","");
+if(requestedUpdate){
+ ls.set("csm-justupd","");
+ if(updateDecision(String(requestedUpdate),APP_VERSION)==="current")setTimeout(()=>toast(t("updDone",{v:APP_VERSION})),1500);
+ if(location.search.includes("u="))history.replaceState(null,"",location.pathname+location.hash);
+}
 /* ================= التشغيل ================= */
 addEventListener("hashchange",()=>{resetPublicMosque();try{view=decodeURIComponent(location.hash.slice(1))||"home"}catch(e){view="home"};filt.q="";filt.status="";document.body.classList.remove("open");if(dlg.open)dlg.close();render();if(!view.startsWith("i/"))(scrollTo(0,0),document.getElementById("col")&&(document.getElementById("col").scrollTop=0))});
 $("#fab").onclick=()=>CATS[view]&&APP.form(view);
