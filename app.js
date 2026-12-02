@@ -1591,7 +1591,7 @@ async function afterMap(){
  $("#nm-near").onclick=()=>APP.near();
  mapRenderResults();
  try{loadCss("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");await loadScript("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js");if(!active())return;
- mapObj=window.L.map(el,{zoomControl:true,preferCanvas:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([17.2,-3.5],5,{animate:false});
+ mapObj=window.L.map(el,{zoomControl:true,preferCanvas:false,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([17.2,-3.5],5,{animate:false});
  const tiles=window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(mapObj);
  tiles.on("tileerror",()=>{if(active())$("#nm-map-message").textContent=L(["تعذر تحميل بعض أجزاء الخريطة؛ قائمة النتائج متاحة.","Certaines tuiles sont indisponibles ; la liste reste accessible."])});
  drawMarkers();
