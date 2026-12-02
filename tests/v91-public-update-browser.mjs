@@ -40,10 +40,10 @@ try{
   check('public QR hash retained',page.url().endsWith('#i/mosques/synthetic-1'));
   check('local data retained',await page.evaluate(()=>localStorage.getItem('synthetic-user-data'))==='preserved');
   check('public version visible',(await page.locator('#publicUpdateVersion').innerText()).includes('91'));
-  const offlineReady=()=>page.evaluate(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-v91'}),h=await caches.match('/index.html',{cacheName:'csm-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')});
-  await page.waitForFunction(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-v91'}),h=await caches.match('/index.html',{cacheName:'csm-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')},{},{timeout:20000});
+  const offlineReady=()=>page.evaluate(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-shell-v91'}),h=await caches.match('/index.html',{cacheName:'csm-shell-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')});
+  await page.waitForFunction(async()=>{const c=await caches.match('/app.js',{cacheName:'csm-shell-v91'}),h=await caches.match('/index.html',{cacheName:'csm-shell-v91'});return !!h&&!!c&&(await c.text()).includes('APP_VERSION="91"')},{},{timeout:20000});
   await page.waitForTimeout(500);
-  check('new offline shell repaired automatically',await offlineReady());
+  check('new offline shell survives legacy refresh',await offlineReady());
   await ctx.setOffline(true);await page.reload();await page.waitForFunction(()=>window.runningVersion==='91',{},{timeout:20000});
   check('new version opens offline without account',await page.evaluate(()=>window.runningVersion==='91'&&me===null));
   await ctx.setOffline(false);
