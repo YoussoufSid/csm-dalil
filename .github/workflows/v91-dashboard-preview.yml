@@ -1,0 +1,42 @@
+name: V91 standalone preview
+on:
+  push:
+    branches: [preview/v91-dashboard-check]
+  pull_request:
+    branches: [feature/v91-admin-dashboard]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/preview/v91-dashboard-check' || (github.event_name == 'pull_request' && github.head_ref == 'preview/v91-dashboard-check' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
+      - run: node tools/build-v91-preview.mjs
+      - name: Upload standalone preview (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSM-V91-PREVIEW
+          path: preview-output/CSM-V91-PREVIEW.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install browser test tooling
+        run: |
+          npx playwright install chromium --with-deps
+      - name: Test mobile and desktop workflows
+        run: node tests/v91-dashboard-browser.mjs
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSM-V91-browser-screenshots
+          path: preview-output/*.png
+          if-no-files-found: error
+          retention-days: 7
