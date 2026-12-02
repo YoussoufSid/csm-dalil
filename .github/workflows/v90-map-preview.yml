@@ -1,0 +1,42 @@
+name: V90 standalone preview
+on:
+  push:
+    branches: [preview/v90-map-check]
+  pull_request:
+    branches: [feature/v90-national-map]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/preview/v90-map-check' || (github.event_name == 'pull_request' && github.head_ref == 'preview/v90-map-check' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund leaflet@1.9.4 playwright@1.51.1
+      - run: CSM_MAP_TEST_LEAFLET=1 node tools/build-v90-preview.mjs
+      - name: Upload standalone preview (no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSM-V90-PREVIEW
+          path: preview-output/CSM-V90-PREVIEW.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install browser test tooling
+        run: |
+          npx playwright install chromium --with-deps
+      - name: Test mobile and desktop workflows
+        run: node tests/v90-map-browser.mjs
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSM-V90-browser-screenshots
+          path: preview-output/*.png
+          if-no-files-found: error
+          retention-days: 7
