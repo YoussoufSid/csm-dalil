@@ -541,7 +541,7 @@ async function FirebaseStore(){
     async reset(email){await A.sendPasswordResetEmail(auth,email)},
     logout(){if(me&&me.role==="guest"){authEpoch++;stopProfile();stopAll();clearData();closePrivateView();me=null;renderAuth();return}return A.signOut(auth)},
     guest(){if(auth.currentUser)return;authEpoch++;stopProfile();stopAll();clearData();me={uid:null,name:t("guestName"),email:"",role:"guest"};listen();render()},
-    async getPublicMosque(id){try{const snap=await F.getDocFromServer(F.doc(fs,"mosques",id));const x=snap.exists()?snap.data():null;return x&&x.status==="verified"?{...x,id}:null}catch(e){if(e.code==="permission-denied"||e.code==="not-found")return null;throw e}},
+    async getPublicMosque(id){try{const snap=await F.getDocFromServer(F.doc(fs,"mosques",id));if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)throw Error("Unconfirmed public record");const x=snap.exists()?snap.data():null;return x&&x.status==="verified"?{...x,id}:null}catch(e){if(e.code==="permission-denied"||e.code==="not-found")return null;throw e}},
     getMosqueAdmin(id){return privateMosqueRequest(id,"GET")},
     saveMosqueAdmin(id,d,expected){if(!privateMosqueValidate(d)||!Number.isSafeInteger(expected.revision)||expected.revision<0)throw Error("Invalid profile");const row={...d,revision:expected.revision+1,updatedBy:me.uid,updatedAt:new Date().toISOString()};return privateMosqueRequest(id,"PATCH",{fields:Object.fromEntries(Object.entries(row).map(([k,v])=>[k,privateMosqueEncode(v)]))},expected)},
     save(c,id,o){return fire(F.setDoc(F.doc(fs,c,id),o))},
@@ -1752,7 +1752,7 @@ function renderPublicMosque(id,refresh=false){
   publicMosqueRequest=request;
   Promise.resolve().then(()=>store.getPublicMosque(id)).then(async x=>{
    if(publicMosqueRequest!==request||view!==route)return;
-   request.record=publicMosqueProjection(x);request.state=request.record?"ready":"missing";
+   request.record=publicMosqueProjection(x);request.state=request.record?"ready":"missing";request.checkedAt=new Date().toISOString();
    renderPublicMosque(id);
    if(request.record?.hasPhoto===true){
     try{const photo=await store.getPhoto(pkey("mosques",id));if(publicMosqueRequest===request&&view===route){request.photo=okImg(photo);const node=$("#publicMosquePhoto");if(node&&request.photo)node.innerHTML='<img src="'+request.photo+'" alt="">'}}catch(e){}
@@ -1762,7 +1762,7 @@ function renderPublicMosque(id,refresh=false){
  const q=publicMosqueRequest;
  const tools='<div class="tools noprint"><a class="bs btnl" href="#home">'+esc(t("home"))+'</a><button class="bs" id="publicMosqueLang">'+esc(L(["Français","العربية"]))+'</button><button class="bs" id="publicMosqueRefresh">'+esc(L(["تحديث التحقق","Actualiser la vérification"]))+'</button>'+
  (me&&canRead()&&me.role!=="guest"&&data.mosques.some(x=>x.id===id)?'<button class="bs" id="publicMosqueDetail">'+esc(L(["فتح السجل الداخلي","Ouvrir la fiche interne"]))+'</button>':'')+'</div>';
- main.innerHTML=tools+(q.state==="ready"?publicMosqueMarkup(q.record):'<div class="icard mosque-identity"><h2>'+esc(L(["التحقق من سجل المسجد","Vérification de la mosquée"]))+'</h2><p role="status">'+esc(q.state==="loading"?t("loading"):q.state==="missing"?L(["السجل غير متاح للعامة أو لم يعد معتمدًا.","Fiche non publique ou qui n’est plus validée."]):L(["تعذر التحقق من الاعتماد. تحقق من الاتصال ثم أعد المحاولة.","Vérification indisponible. Vérifiez votre connexion puis réessayez."]))+'</p></div>');
+ main.innerHTML=tools+(q.state==="ready"?publicMosqueMarkup(q.record)+'<p class="hint" style="text-align:center">'+esc(L(["آخر تحقق: ","Dernière vérification : "])+new Date(q.checkedAt).toLocaleString(LOCALE()))+'</p>':'<div class="icard mosque-identity"><h2>'+esc(L(["التحقق من سجل المسجد","Vérification de la mosquée"]))+'</h2><p role="status">'+esc(q.state==="loading"?t("loading"):q.state==="missing"?L(["السجل غير متاح للعامة أو لم يعد معتمدًا.","Fiche non publique ou qui n’est plus validée."]):L(["تعذر التحقق من الاعتماد. تحقق من الاتصال ثم أعد المحاولة.","Vérification indisponible. Vérifiez votre connexion puis réessayez."]))+'</p></div>');
  if(q.photo&&q.state==="ready"&&$("#publicMosquePhoto"))$("#publicMosquePhoto").innerHTML='<img src="'+q.photo+'" alt="">';
  $("#publicMosqueLang").onclick=()=>APP.lang();
  $("#publicMosqueRefresh").onclick=()=>renderPublicMosque(id,true);
